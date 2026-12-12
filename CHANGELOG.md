@@ -2,7 +2,7 @@
 
 ## 0.8.0 — 2026-12-12
 - **"Ledger" is gone.** The findings file is `loose-ends/findings.json` and the script is `scripts/findings.py`. A project's old `ledger.json` is renamed the first time any command runs. Entries below keep the old names, as they were at the time.
-- **Effort is now low / medium / high / xhigh**, replacing S / M / L. high is ~2 to 6 weeks of cross-cutting work. xhigh is new: over ~6 weeks, or work that needs its own design first (a sharing model, real-time co-editing, a native app). `plan` notes xhigh items as projects. Ledgers written with S / M / L are upgraded when read, and S / M / L are still accepted by `merge`, `check` and `edit`. Where effort appears next to severity, it's labelled ("Medium · effort high"), since the two scales now share words.
+- **Effort is now low / medium / high / xhigh**, replacing S / M / L. high is ~2 to 6 weeks of cross-cutting work. xhigh is new: over ~6 weeks, or work that needs its own design first (a sharing model, real-time co-editing, a native app). `plan` notes xhigh items as projects. Findings files written with S / M / L are upgraded when read, and S / M / L are still accepted by `merge`, `check` and `edit`. Where effort appears next to severity, it's labelled ("Medium · effort high"), since the two scales now share words.
 - The linkding example is re-rendered with the new scale.
 
 ## 0.7.0 — 2026-12-12
