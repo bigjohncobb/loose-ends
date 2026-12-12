@@ -98,6 +98,21 @@ loose-ends/
 
 Audits are read-only. Only `fix` changes application code, and it shows a plan first when the change is large.
 
+## Cost
+
+A full audit is expensive. It reads a lot of code, and on a larger app it splits the work across up to about 8 subagents running in parallel.
+
+For scale, one real run: a server-rendered web app of about 28,000 lines, split into 6 feature areas, audited with 18 of the 19 core lenses (team was skipped, since only one person uses it). The 6 subagents used about 1.03 million tokens in total (145,000 to 193,000 each) and finished in about 6 minutes, running in parallel. That figure doesn't include the main session's own work (mapping, checking findings, merging). The audit produced 66 findings.
+
+Cheaper ways in:
+
+- **One area:** `/loose-ends audit feature=billing` audits a single part of the product.
+- **One lens:** `/loose-ends undo` or `/loose-ends bulk` asks a single question across the product.
+- **Quick mode:** `/loose-ends audit depth=quick` runs in the main session with no subagents. It's less thorough, but a good first look.
+- **Small apps** (under about 15 features) are audited in the main session automatically.
+
+`plan` and `next` cost little to suggest and accept. Each fix is a normal coding task, and `next` stops after every one, so you choose how far to go.
+
 ## Tests
 
 ```sh
