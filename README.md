@@ -14,11 +14,26 @@ Each finding cites the code that shows the gap and is written as an issue an eng
 
 ## Install
 
-Clone into your Claude Code skills folder:
+As a Claude Code plugin (Claude Code 2.1.275 or later):
+
+```
+/plugin install loose-ends --marketplace bigjohncobb/loose-ends
+```
+
+On older versions, add the marketplace first:
+
+```
+/plugin marketplace add bigjohncobb/loose-ends
+/plugin install loose-ends@loose-ends
+```
+
+Or clone it as a personal skill:
 
 ```sh
 git clone https://github.com/bigjohncobb/loose-ends ~/.claude/skills/loose-ends
 ```
+
+Use one or the other, not both. Installed as a plugin, the command is `/loose-ends:loose-ends`; plain `/loose-ends` works too unless another command already has that name. The examples below use the short form.
 
 Requires Python 3.8+ for the ledger script (standard library only).
 
@@ -90,9 +105,9 @@ loose-ends/
 ## How an audit works
 
 1. It reads `CONTEXT.md`, so a desktop-only tool isn't told it lacks a mobile app.
-2. It maps the features, then hands each area to a subagent with the lenses to apply.
+2. It maps the features, then hands each area to a subagent with the lenses to apply. Each agent writes its findings to a file and checks it with `ledger.py check`, so findings reach the ledger exactly as the agent wrote them.
 3. Every finding needs evidence: a `file:line` reference or a UI observation. When it claims something is missing, it says what it searched for.
-4. It drops non-goals, dismissed findings and duplicates. One root cause with many symptoms becomes one finding with a list of instances.
+4. It drops non-goals, dismissed findings and duplicates (`ledger.py dupes` lists findings from different areas that look alike). One root cause with many symptoms becomes one finding with a list of instances.
 5. It rates each finding by severity (Blocker, High, Medium, Low) and effort (S, M, L). Most gaps are Medium or Low; Blocker is reserved for data loss, security, or a core job that can't be done at all.
 6. It merges the findings into the ledger and stops. Nothing becomes an issue until you approve it.
 

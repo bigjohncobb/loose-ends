@@ -25,11 +25,13 @@
    - Then: "Accepting this plan approves the N drafts in it. Accept, edit (`drop LE-012`, `move LE-001 first`, `only wave 1`), or skip planning." Then stop.
 4. **On acceptance** (with any edits the user gave): `ledger.py plan --set ID,ID,… --approve`. Report the number of items and that `loose-ends/PLAN.md` was written. Don't start fixing; say "`next` starts with LE-0xx · Title."
 
-A new `plan` replaces the old one. If a plan is in progress, show its progress (`ledger.py plan`) and ask before replacing it. `ledger.py plan --clear` drops the plan; the findings keep their status.
+A new `plan` replaces the old one. If a plan is in progress, show its progress (`ledger.py plan`) and ask before replacing it.
+
+A plan goes out of date when a later audit finds new or regressed findings. `merge`, `PLAN.md` and REPORT.md say how many arrived since it was accepted. Revising it means a new `plan`; items already done stay done. `ledger.py plan --clear` drops the plan; the findings keep their status.
 
 ## `next` (also "continue", "keep going", "go")
 
-1. Run `ledger.py plan --next`. It prints the next open item, its status and the progress, or "plan complete". With no plan, offer `plan`.
+1. Run `ledger.py plan --next`. It prints the next open item, its status and the progress, or "plan complete". With no plan, offer `plan`. If `ledger.py plan` says the plan is out of date and a new finding is Blocker or High, say so and ask whether to revise the plan before continuing.
 2. **Fix it** by following `references/fix.md` in full, including its go-ahead for large changes or migrations. The plan's acceptance approved the issue; it is not approval to skip that check.
 3. When it's verified, `ledger.py done ID --note "…"` (as in `fix.md`).
 4. **Report and ask:** what changed (files, tests, criteria verified), the progress (`4 of 12 closed`), then "Continue with LE-0xx · Title (feature · effort)?" Then stop. Never start the next item without the user's go-ahead.

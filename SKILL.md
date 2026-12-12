@@ -65,6 +65,8 @@ Everything lives in `loose-ends/` at the root of the audited project, and it sta
 
 **Never hand-edit `ledger.json`, `REPORT.md`, `PLAN.md` or the issue files.** Change them through `scripts/ledger.py` (`merge`, `approve`, `dismiss`, `done`, `resolve`, `reopen`, `edit`, `plan`, `report`). That keeps IDs stable and the report consistent. The script's `--help` lists everything. Run it from the project root or pass `--dir`.
 
+When the user wants the report somewhere else too (a desktop, a shared folder), use `ledger.py report --out PATH` after each change in the session; don't move `REPORT.md` out of `loose-ends/`, because the next ledger command writes it again.
+
 Ask the user once whether `loose-ends/` should be committed (recommended, so the team shares the backlog) or added to `.gitignore`. Don't decide for them.
 
 ## CONTEXT.md
@@ -80,7 +82,7 @@ Every command reads `loose-ends/CONTEXT.md` first. Non-goals are what keep an au
 4. **Filter:** drop anything CONTEXT.md lists as a non-goal or accepted convention, anything already dismissed (`ledger.py` suppresses those keys too), duplicates across lenses (keep the lens that names the real need), and "gaps" nobody would plausibly want.
 5. **Rate:** severity and effort per `references/severity.md`.
 6. **Confirm in the running app** (optional; `browser=yes` or when the user asks): see `references/audit.md` §6. Read-only, never against production data.
-7. **Merge:** write the findings JSON (schema in `references/issue-format.md` §2) to `/tmp` or the scratchpad, never into the project, and run `ledger.py merge`. It assigns IDs, suppresses dismissed findings, reopens regressions, lists findings within the audit's scope that weren't found again and renders `REPORT.md`. Check each "not re-found" finding in the code and `resolve` it only if the gap is really gone.
+7. **Merge:** each agent writes its findings to its own JSON file (schema in `references/issue-format.md` §2) in a scratch folder, never in the project, and checks it with `ledger.py check`. Run `ledger.py dupes` on the files, apply your decisions to the files with a script (never retype findings), and run `ledger.py merge` on them. It assigns IDs, suppresses dismissed findings, reopens regressions, lists findings within the audit's scope that weren't found again and renders `REPORT.md`. Check each "not re-found" finding in the code and `resolve` it only if the gap is really gone.
 8. **Deliver** (see below), then **stop and wait for approval.** Never file, approve or fix anything the user hasn't approved.
 
 ## Delivering an audit

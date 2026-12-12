@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "loose-ends",
+  "description": "The loose-ends product gap audit skill.",
+  "owner": {
+    "name": "bigjohncobb"
+  },
+  "plugins": [
+    {
+      "name": "loose-ends",
+      "description": "Product gap audits of a codebase: finds where features stop short, ranks the gaps, drafts issues and suggests a fix plan.",
+      "source": "./",
+      "category": "development",
+      "homepage": "https://github.com/bigjohncobb/loose-ends"
+    }
+  ]
+}

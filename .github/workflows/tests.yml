@@ -1,0 +1,51 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # oldest supported Python (no longer on the newest runner image)
+          - python: "3.8"
+            os: ubuntu-22.04
+          - python: "3.13"
+            os: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Ledger tests
+        run: python -m unittest discover -s scripts/tests -v
+      - name: Plugin manifests are valid JSON
+        run: |
+          python -m json.tool .claude-plugin/plugin.json > /dev/null
+          python -m json.tool .claude-plugin/marketplace.json > /dev/null
+      - name: Skill description fits the 1,024-character limit
+        run: |
+          python - <<'EOF'
+          import re, sys
+          text = open("SKILL.md", encoding="utf-8").read()
+          m = re.search(r"^description: (.+)$", text, re.M)
+          n = len(m.group(1)) if m else 0
+          print(f"description: {n} characters")
+          sys.exit(0 if 0 < n <= 1024 else 1)
+          EOF
+      - name: Plugin version matches the changelog
+        run: |
+          python - <<'EOF'
+          import json, re, sys
+          v = json.load(open(".claude-plugin/plugin.json"))["version"]
+          top = re.search(r"^## (\S+)", open("CHANGELOG.md", encoding="utf-8").read(), re.M).group(1)
+          print(f"plugin.json {v}, CHANGELOG {top}")
+          sys.exit(0 if v == top else 1)
+          EOF

@@ -4,7 +4,13 @@
 - **`plan` command** (`references/plan.md`): suggests a fix order for the open findings in waves. Quick wins (Blocker, High or Medium with Small effort) come first, then larger High fixes, then larger Medium ones; Low findings are deferred unless asked for. Claude then moves items where one fix depends on another or two touch the same files, and says why. The user accepts or edits the plan, and accepting it approves the drafts in it.
 - **`next` command:** fixes the next plan item through the usual `fix` steps, marks it done, shows progress and asks before starting the next one. "Do the rest of wave 1" covers exactly those items and still stops at a failure or a large change.
 - **`ledger.py plan`** (`--suggest`, `--set IDS --approve`, `--next`, `--clear`) stores the plan in the ledger and renders `loose-ends/PLAN.md` and a "Fix plan" section in REPORT.md.
-- Tests: 21.
+- **Agents write findings to files.** Each audit agent writes its findings to its own JSON file and checks it with the new `ledger.py check`; its reply is only the path, a count and what it searched. The main session merges the files directly and never retypes findings, so evidence can't drift between an agent's report and the ledger. `merge` takes several files, plus `--commit`, `--features` and `--lenses`.
+- **`ledger.py dupes`** lists findings from different areas whose text is alike (TF-IDF cosine similarity), and new findings that resemble an open ledger finding under another key. On a real 72-finding audit it found all 10 overlaps that were merged by hand, in a list of 25 pairs.
+- **Out-of-date plans are flagged:** after an audit, `merge`, `PLAN.md` and REPORT.md say how many open findings arrived since the plan was accepted, naming the Blocker and High ones.
+- **`report --out PATH`** copies REPORT.md elsewhere (the original stays in `loose-ends/`, where every ledger command rewrites it).
+- **Plugin install:** `.claude-plugin/plugin.json` and `marketplace.json`, so `/plugin install loose-ends --marketplace bigjohncobb/loose-ends` works.
+- **CI:** GitHub Actions runs the tests on Python 3.8 and 3.13 and checks the manifests, the description length and that the plugin version matches the changelog.
+- Tests: 25.
 
 ## 0.5.1 — 2026-12-11
 Fixes in `ledger.py`:

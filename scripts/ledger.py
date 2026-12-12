@@ -9,7 +9,10 @@ Usage:
   ledger.py init                          create loose-ends/ and an empty ledger
   ledger.py status                        counts, last audit, context present?
   ledger.py keys [--feature F] [--lens L] list existing finding keys (reuse them!)
-  ledger.py merge FINDINGS.json           merge an audit's findings, print the diff, render REPORT.md
+  ledger.py check FILES...                validate findings files without merging (agents run this)
+  ledger.py dupes FILES...                flag likely duplicates among them and the open ledger
+  ledger.py merge FILES... [--commit SHA] [--features A,B] [--lenses X,Y]
+                                          merge an audit's findings, print the diff, render REPORT.md
   ledger.py merge --partial FINDINGS.json add or correct some findings; no audit, no not-re-found
   ledger.py approve IDS|all|drafts:SEV    approve drafts and write issue files
   ledger.py dismiss IDS --reason "..."    won't fix / non-goal; never raised again
@@ -21,7 +24,7 @@ Usage:
   ledger.py plan [--suggest|--set IDS [--approve]|--next|--clear]
                                           suggest a fix order in waves, accept it (PLAN.md), get the next item
   ledger.py show ID                       print the issue markdown
-  ledger.py report                        re-render REPORT.md
+  ledger.py report [--out PATH]           re-render REPORT.md (and copy it to PATH)
 
 Global option: --dir PROJECT (default: current directory).
 Exit codes: 0 ok, 1 usage/not found, 2 invalid input.
@@ -29,6 +32,7 @@ Exit codes: 0 ok, 1 usage/not found, 2 invalid input.
 import argparse
 import datetime as _dt
 import json
+import math
 import os
 import re
 import sys
@@ -322,31 +326,59 @@ def cmd_keys(args):
         print(f"{f['id']}\t{f['status']}\t{f['key']}\t{f['title']}")
 
 
-def cmd_merge(args):
-    try:
-        with open(args.file, encoding="utf-8") as fh:
-            data = json.load(fh)
-    except (OSError, json.JSONDecodeError) as e:
-        die(f"cannot read {args.file}: {e}", 2)
-    if isinstance(data, list):
-        data = {"findings": data}
-    if not isinstance(data, dict):
-        die("input must be a list of findings or an object with a findings list", 2)
-    scope = data.get("scope") or {"features": ["*"], "lenses": DEFAULT_LENSES}
-    scope.setdefault("features", ["*"])
-    scope.setdefault("lenses", DEFAULT_LENSES)
-    incoming = data.get("findings", [])
-    if not isinstance(incoming, list):
-        die("findings must be a list", 2)
-    errs = []
-    for i, f in enumerate(incoming):
-        errs += validate_finding(f, i)
+def read_findings(files):
+    """Read one or more findings files (a list, or an object with `findings`).
+    Returns (meta, findings, errors); meta holds scope/commit/date/note from the first file that has them."""
+    meta, incoming, errs = {}, [], []
+    for path in files:
+        try:
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except (OSError, json.JSONDecodeError) as e:
+            errs.append(f"{path}: cannot read: {e}")
+            continue
+        if isinstance(data, list):
+            data = {"findings": data}
+        if not isinstance(data, dict) or not isinstance(data.get("findings", []), list):
+            errs.append(f"{path}: must be a list of findings or an object with a findings list")
+            continue
+        for k in ("scope", "commit", "date", "note"):
+            if data.get(k) and k not in meta:
+                meta[k] = data[k]
+        tag = os.path.basename(path) if len(files) > 1 else None
+        for i, f in enumerate(data.get("findings", [])):
+            errs += [f"{tag}: {e}" if tag else e for e in validate_finding(f, i)]
+            incoming.append(f)
     keys = [f.get("key") for f in incoming if isinstance(f, dict)]
     dups = sorted({k for k in keys if keys.count(k) > 1})
     if dups:
-        errs.append("duplicate keys in input (merge them first): " + ", ".join(dups))
+        errs.append("duplicate keys (merge or drop one of each first): " + ", ".join(dups))
+    return meta, incoming, errs
+
+
+def cmd_check(args):
+    _, incoming, errs = read_findings(args.files)
+    if errs:
+        die("invalid findings:\n  " + "\n  ".join(errs), 2)
+    print(f"ok: {len(incoming)} finding(s) in {len(args.files)} file(s)")
+
+
+def cmd_merge(args):
+    data, incoming, errs = read_findings(args.files)
     if errs:
         die("invalid findings, nothing merged:\n  " + "\n  ".join(errs), 2)
+    if args.commit:
+        data["commit"] = args.commit
+    scope = dict(data.get("scope") or {})
+    if args.features:
+        scope["features"] = [x.strip() for x in args.features.split(",") if x.strip()]
+    if args.lenses:
+        scope["lenses"] = [x.strip() for x in args.lenses.split(",") if x.strip()]
+    scope.setdefault("features", ["*"])
+    scope.setdefault("lenses", DEFAULT_LENSES)
+    bad = [l for l in scope["lenses"] if l != "*" and l not in LENSES]
+    if bad:
+        die(f"unknown lenses in scope: {bad}", 2)
 
     led = load(args.dir, must_exist=False)
     partial = args.partial
@@ -431,6 +463,12 @@ def cmd_merge(args):
         print(f"\nNOT RE-FOUND (check the code, then `resolve` or keep): {len(diff['not_refound'])}")
         for f in diff["not_refound"]:
             print(f"  {f['id']}  {f['status']:<8} {f['key']}  {f['title']}")
+    stale = plan_new_since(led)
+    if stale and not partial:
+        hi = [f for f in stale if f["severity"] in ("blocker", "high")]
+        print(f"\nPLAN: {len(stale)} open finding(s) arrived since the plan was accepted"
+              + (f", {len(hi)} Blocker/High ({', '.join(f['id'] for f in hi)})" if hi else "")
+              + ". Run `plan` to revise it.")
     print(f"\nreport: {paths(args.dir)['report']}")
 
 
@@ -582,6 +620,18 @@ def plan_items(led):
     return [idx[i] for i in plan.get("items", []) if i in idx]
 
 
+def plan_new_since(led):
+    """Open findings outside the plan that were found (or reopened) after it was accepted."""
+    plan = led.get("plan")
+    if not plan:
+        return []
+    since, inplan = plan.get("audit", 0), set(plan.get("items", []))
+    return sorted([f for f in led["findings"] if f["status"] in OPEN and f["id"] not in inplan
+                   and (f.get("first_seen", 0) > since
+                        or any(h.get("audit", 0) > since and h["event"].startswith("reopened")
+                               for h in f.get("history", [])))], key=sort_key)
+
+
 def plan_next(led):
     return next((f for f in plan_items(led) if f["status"] in OPEN), None)
 
@@ -611,6 +661,11 @@ def render_plan(project, led):
          "_Rendered by `ledger.py` from `ledger.json`. Change it with `/loose-ends plan`; work it with `/loose-ends next`._", "",
          f"Accepted {led['plan'].get('created', '?')}. Progress: {len(done)} of {len(items)} closed"
          + (f". Next: {nxt['id']} · {nxt['title']}." if nxt else ". Plan complete."), ""]
+    stale = plan_new_since(led)
+    if stale:
+        L += [f"**Out of date:** {len(stale)} open finding(s) arrived after this plan was accepted "
+              f"({', '.join(f['id'] + ' ' + f['severity'] for f in stale[:8])}"
+              + (", …" if len(stale) > 8 else "") + "). Run `/loose-ends plan` to revise it.", ""]
     for i, f in enumerate(items, 1):
         L.append(plan_line(f, i))
     L.append("")
@@ -635,7 +690,7 @@ def cmd_plan(args):
         drafts = [i for i in ids if idx[i]["status"] == "draft"]
         if drafts and not args.approve:
             die("these are drafts; accepting a plan approves them, so pass --approve: " + ", ".join(drafts), 1)
-        led["plan"] = {"created": today(), "items": ids}
+        led["plan"] = {"created": today(), "audit": len(led["audits"]), "items": ids}
         save(args.dir, led)
         if drafts:
             set_status(args, drafts, "approved", "approved (in fix plan)")
@@ -689,6 +744,72 @@ def cmd_plan(args):
     print("ids: " + ",".join(f["id"] for f in total))
 
 
+STOP = set("a an and the of to for in on from with by or at as is are be its it this that via new".split())
+
+
+def _doc_vector(f, idf):
+    text = " ".join([f["title"], f["key"].split(":")[2].replace("-", " "), f["current"], f["expected"],
+                     " ".join(f["done"])])
+    counts = {}
+    for w in re.findall(r"[a-z][a-z0-9_]+", text.lower()):
+        if w not in STOP and len(w) > 2:
+            counts[w] = counts.get(w, 0) + 1
+    if idf is None:
+        return counts
+    v = {w: (1 + math.log(c)) * idf.get(w, 0) for w, c in counts.items()}
+    norm = math.sqrt(sum(x * x for x in v.values())) or 1
+    return {w: x / norm for w, x in v.items()}
+
+
+def likely_dupes(rows, threshold=0.25, same_area=False):
+    """Pairs of findings that probably describe the same gap, by TF-IDF cosine similarity of their text.
+
+    Each audit agent already de-duplicates within its own area, so new findings are compared across areas
+    only (unless same_area); a new finding is compared with every open ledger finding, since a re-audit may
+    name an existing gap with a different key. Rows from the ledger carry an `id`."""
+    counts = [_doc_vector(f, None) for f in rows]
+    n = len(rows)
+    df = {}
+    for c in counts:
+        for w in c:
+            df[w] = df.get(w, 0) + 1
+    idf = {w: math.log((1 + n) / (1 + k)) + 1 for w, k in df.items()}  # smoothed: never zero
+    vecs = [_doc_vector(f, idf) for f in rows]
+    out = []
+    for i in range(n):
+        for j in range(i + 1, n):
+            a, b = rows[i], rows[j]
+            if a["key"] == b["key"] or (a.get("id") and b.get("id")):
+                continue  # two ledger findings were already reviewed
+            if not same_area and not (a.get("id") or b.get("id")) \
+                    and a["key"].split(":")[0] == b["key"].split(":")[0]:
+                continue
+            va, vb = (vecs[i], vecs[j]) if len(vecs[i]) < len(vecs[j]) else (vecs[j], vecs[i])
+            sim = sum(x * vb.get(w, 0) for w, x in va.items())
+            if sim >= threshold:
+                out.append((sim, a, b))
+    return sorted(out, key=lambda x: -x[0])
+
+
+def cmd_dupes(args):
+    _, incoming, errs = read_findings(args.files)
+    if errs:
+        die("invalid findings:\n  " + "\n  ".join(errs), 2)
+    rows = list(incoming)
+    if not args.incoming_only and os.path.exists(paths(args.dir)["ledger"]):
+        keys = {f["key"] for f in incoming}
+        rows += [f for f in load(args.dir)["findings"] if f["status"] in OPEN and f["key"] not in keys]
+    pairs = likely_dupes(rows, args.threshold, args.same_area)
+    if not pairs:
+        print("no likely duplicates")
+        return
+    print(f"{len(pairs)} pair(s) worth comparing, most alike first. Read both; if they share a root cause,"
+          " keep the finding that names the real need and fold the other in (or reuse the ledger key):")
+    name = lambda f: f.get("id") or f["key"]
+    for sim, a, b in pairs:
+        print(f"  {sim:.2f}  {name(a)}  <->  {name(b)}\n        {a['title']}\n        {b['title']}")
+
+
 def cmd_show(args):
     led = load(args.dir)
     fid = resolve_ids(led, [args.id])[0]
@@ -699,6 +820,13 @@ def cmd_report(args):
     led = load(args.dir)
     render_report(args.dir, led)
     print(paths(args.dir)["report"])
+    if args.out:
+        out = os.path.abspath(os.path.expanduser(args.out))
+        if os.path.isdir(out):
+            out = os.path.join(out, "REPORT.md")
+        with open(paths(args.dir)["report"], encoding="utf-8") as src, open(out, "w", encoding="utf-8") as dst:
+            dst.write(src.read())
+        print(f"copied to {out}")
 
 
 # ---------------------------------------------------------------- rendering
@@ -850,8 +978,10 @@ def render_report(project, led):
     if pitems:
         nxt = plan_next(led)
         pc = sum(f["status"] in CLOSED for f in pitems)
+        stale = plan_new_since(led)
         L += ["## Fix plan", "", f"{pc} of {len(pitems)} closed"
-              + (f"; next: {nxt['id']} · {nxt['title']}" if nxt else "; complete") + ". See `PLAN.md`.", ""]
+              + (f"; next: {nxt['id']} · {nxt['title']}" if nxt else "; complete") + ". See `PLAN.md`."
+              + (f" Out of date: {len(stale)} open finding(s) arrived since it was accepted." if stale else ""), ""]
 
     qw = quick_wins(led)
     if qw:
@@ -946,8 +1076,20 @@ def main(argv=None):
     k.add_argument("--feature")
     k.add_argument("--lens")
     k.set_defaults(fn=cmd_keys)
+    c = sub.add_parser("check")
+    c.add_argument("files", nargs="+")
+    c.set_defaults(fn=cmd_check)
+    du = sub.add_parser("dupes")
+    du.add_argument("files", nargs="+")
+    du.add_argument("--threshold", type=float, default=0.25, help="text similarity 0-1 (default 0.25)")
+    du.add_argument("--same-area", action="store_true", help="also compare new findings within one area")
+    du.add_argument("--incoming-only", action="store_true", help="don't compare with open ledger findings")
+    du.set_defaults(fn=cmd_dupes)
     m = sub.add_parser("merge")
-    m.add_argument("file")
+    m.add_argument("files", nargs="+")
+    m.add_argument("--commit")
+    m.add_argument("--features", help="scope: comma-separated features (default *)")
+    m.add_argument("--lenses", help="scope: comma-separated lenses (default the core lenses)")
     m.add_argument("--partial", action="store_true",
                    help="add or correct the given findings only: no audit recorded, nothing marked not re-found")
     m.set_defaults(fn=cmd_merge)
@@ -982,7 +1124,9 @@ def main(argv=None):
     sh = sub.add_parser("show")
     sh.add_argument("id")
     sh.set_defaults(fn=cmd_show)
-    sub.add_parser("report").set_defaults(fn=cmd_report)
+    rp = sub.add_parser("report")
+    rp.add_argument("--out", help="also copy REPORT.md to this file or folder")
+    rp.set_defaults(fn=cmd_report)
     args = ap.parse_args(argv)
     args.dir = os.path.abspath(args.dir)
     args.fn(args)

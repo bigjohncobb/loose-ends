@@ -276,5 +276,66 @@ class LedgerTest(unittest.TestCase):
         self.run_cli("plan", "--clear")
         self.assertFalse(os.path.exists(os.path.join(self.dir, "loose-ends", "PLAN.md")))
 
+    # --- 0.6.0-rc2: file hand-back, dupes, plan staleness, report copy
+    def _file(self, name, findings):
+        p = os.path.join(self.dir, name)
+        with open(p, "w") as fh:
+            json.dump(findings, fh)
+        return p
+
+    def test_check_and_multi_file_merge(self):
+        a = self._file("a.json", [finding("invoices:bulk:archive")])
+        b = self._file("b.json", {"findings": [finding("users:undo:restore")], "commit": "abc123"})
+        self.assertIn("ok: 2 finding(s) in 2 file(s)", self.run_cli("check", a, b).stdout)
+        dup = self._file("c.json", [finding("invoices:bulk:archive")])
+        r = self.run_cli("check", a, dup, ok=False)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("duplicate keys", r.stderr)
+        self.assertFalse(os.path.exists(os.path.join(self.dir, "loose-ends", "ledger.json")))
+        self.run_cli("merge", a, b, "--lenses", "bulk,undo")
+        led = self.ledger()
+        self.assertEqual(len(led["findings"]), 2)
+        self.assertEqual(led["audits"][0]["commit"], "abc123")
+        self.assertEqual(led["audits"][0]["scope"]["lenses"], ["bulk", "undo"])
+        self.assertEqual(self.run_cli("merge", a, "--lenses", "nope", ok=False).returncode, 2)
+
+    def test_dupes_flags_cross_area_overlap(self):
+        x = finding("billing:undo:void-invoice", title="Void a sent invoice and notify the customer",
+                    current="Sent invoices cannot be voided or corrected; the customer is never told.",
+                    expected="Void a sent invoice with a reason and email the customer a correction notice.",
+                    done=["Void with reason", "Customer gets a correction email"])
+        y = finding("email:undo:retract-invoice-email", title="Retract or correct an emailed invoice",
+                    current="Once an invoice email is sent it cannot be voided or corrected.",
+                    expected="Send a correction notice when an invoice is voided.",
+                    done=["Correction email sent on void"])
+        z = finding("users:bulk:invite", title="Invite many users from a CSV",
+                    current="Users are invited one at a time.", expected="Upload a CSV of emails.",
+                    done=["CSV upload invites each row"])
+        out = self.run_cli("dupes", self._file("d.json", [x, y, z])).stdout
+        self.assertIn("billing:undo:void-invoice  <->  email:undo:retract-invoice-email", out)
+        self.assertNotIn("users:bulk:invite", out)
+        same = finding("billing:undo:void-again", title=x["title"], current=x["current"],
+                       expected=x["expected"], done=x["done"])
+        self.assertIn("no likely duplicates", self.run_cli("dupes", self._file("e.json", [x, same])).stdout)
+        self.assertIn("<->", self.run_cli("dupes", "--same-area", self._file("e.json", [x, same])).stdout)
+
+    def test_plan_flags_new_findings_after_acceptance(self):
+        self.merge([finding("a:bulk:one"), finding("a:undo:two")])
+        self.run_cli("plan", "--set", "LE-001", "--approve")
+        r = self.merge([finding("a:bulk:one"), finding("a:undo:two"), finding("b:api:new", "high")])
+        self.assertIn("PLAN: 1 open finding(s) arrived since the plan was accepted, 1 Blocker/High (LE-003)",
+                      r.stdout)
+        plan = open(os.path.join(self.dir, "loose-ends", "PLAN.md")).read()
+        self.assertIn("Out of date: 1 open finding(s)", plan.replace("**", ""))
+        self.run_cli("plan", "--set", "LE-001,LE-002,LE-003", "--approve")
+        self.assertNotIn("Out of date", open(os.path.join(self.dir, "loose-ends", "PLAN.md")).read())
+
+    def test_report_copy(self):
+        self.merge([finding("a:bulk:one")])
+        out = os.path.join(self.dir, "copies")
+        os.makedirs(out)
+        self.run_cli("report", "--out", out)
+        self.assertTrue(open(os.path.join(out, "REPORT.md")).read().startswith("# Loose ends report"))
+
 if __name__ == "__main__":
     unittest.main()

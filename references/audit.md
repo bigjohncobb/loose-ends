@@ -17,7 +17,7 @@ A lens command (`bulk`, `history`, …) is `audit lens=<name>` and follows the s
 Give a single-lens command on a large product one agent per 2–4 areas. If agents aren't available in this environment, do it yourself area by area and tell the user it's sequential.
 
 ## 3. The subagent brief
-Each agent gets everything it needs in the prompt. It doesn't see this conversation. Use this template:
+Each agent gets everything it needs in the prompt. It doesn't see this conversation. Before launching, make an empty folder for this audit's findings in the scratchpad or `/tmp` (never in the project), e.g. `<scratch>/loose-ends-audit-<n>/`, and give each agent its own file path in it. Use this template:
 
 ```
 You are auditing one area of a codebase for WORKFLOW COMPLETENESS, not bugs: places where an existing
@@ -48,9 +48,17 @@ set "verified": false. If a gap may be a deliberate scope decision or has severa
 When users plausibly compensate for a gap (spreadsheets, Zapier, screenshots, email, support tickets,
 scripts), fill "workaround" per <absolute path to references/workarounds.md> §1.
 
-Return ONLY a JSON array of findings in the schema, plus a final line outside the JSON:
+Write your findings as a JSON array in the schema to <absolute path, e.g. <scratch>/loose-ends-audit-3/<slug>.json>
+(an empty array [] if you found nothing). Then validate it:
+  python3 <absolute path to scripts/ledger.py> check <that file>
+and fix every error it lists until it prints "ok". Don't write anywhere else.
+
+Your reply is short: the file path, the number of findings, and one line
 "SEARCHED: <lens>: <what you grepped/read to conclude absence>; ..." for any lens where you found nothing.
+Don't repeat the findings in the reply.
 ```
+
+**Why a file:** the findings go from the agent's file to the ledger untouched. Never retype, summarize or reconstruct an agent's findings from its reply or from memory: that is how invented evidence gets into a ledger. Change findings only by editing the JSON files with a script (or `jq`), and if an agent's file is missing or broken, ask that agent (or a new one) to rewrite it.
 
 ## 4. Apply the lenses (yourself or per agent)
 For each entity × lens:
@@ -61,12 +69,15 @@ For each entity × lens:
 5. Write a finding only when a plausible user from CONTEXT.md would hit it in the course of an ordinary workflow.
 
 ## 5. Merge and filter
-Collect all agents' arrays, then:
+The agents' files are the input. Run `ledger.py check <dir>/*.json` first, then:
+- **Find overlaps:** `ledger.py dupes <dir>/*.json` lists pairs of findings from different areas whose text is alike, plus new findings that resemble an open ledger finding under another key, most alike first. It is a reading list, not a verdict: open each pair and decide. Related findings that need different fixes both stay.
 - **Validate each finding:** its evidence path exists and says what it claims. Spot-check at least the Blocker and High findings yourself by opening the cited lines. Drop or fix any that don't hold up.
 - **One root cause, one finding:** when several findings, from one agent or several, trace to the same cause (no API for any entity, no keyboard shortcuts anywhere), merge them into one finding with `instances`, at the severity of the worst instance.
 - **Dedupe:** the same need under two lenses (e.g. "no bulk export" under both bulk and import-export) keeps the lens the user would name and mentions the other in its context. A gap that spans several entities in one area becomes one finding with all of them in its scope. Don't file one per entity unless they differ in severity or fix.
 - **Calibrate:** agents tend to inflate severity. Re-check against `references/severity.md` and apply CONTEXT.md's overrides.
-- **Write the file:** `{"scope": {"features": [...] or ["*"], "lenses": [...]}, "commit": "<short SHA or null>", "findings": [...]}` to the scratchpad or `/tmp`, never into the project. Then run `python3 <skill>/scripts/ledger.py merge <file>`. If it exits 2, fix the listed fields and re-run.
+- **Apply the decisions to the files** with a short script: drop the duplicate, move what it added (instances, evidence, a note in context) into the finding you keep, change a severity, set `verified`. Never retype a finding.
+- **Merge:** `python3 <skill>/scripts/ledger.py merge <dir>/*.json --commit <short SHA> --features <…|*> --lenses <comma-separated scope>`. If it exits 2, fix the listed fields in the files and re-run. To correct findings after the merge, use `ledger.py edit` or `merge --partial` (see SKILL.md), never a second plain merge.
+- **Plan:** if a fix plan is in progress, the merge says how many findings arrived since it was accepted. Mention it in the delivery and offer `plan` to revise it.
 - **Not re-found:** for each finding the merge lists under NOT RE-FOUND, open the code. If the gap is gone, `ledger.py resolve ID --note "<what changed, file:line>"`. If it's still there, the agents missed it: leave it open and say so.
 
 ## 6. Confirm in the running app (optional)
