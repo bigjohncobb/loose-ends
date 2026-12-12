@@ -3,7 +3,7 @@
 Title: Tag rename, merge, counts and auto-tag rules in the REST API
 Priority: normal
 Tracker: Feature
-Severity: Medium · Effort: S · Lens: api · Feature: Tags · Status: approved
+Severity: Medium · Effort: low · Lens: api · Feature: Tags · Status: approved
 Root cause: never-considered · Change: api · Power user: API and programmatic access
 
 ## Current behavior

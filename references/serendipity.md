@@ -2,7 +2,7 @@
 
 The point of view: where the product is **too predictable**. Users only see what they already know, find what they searched for, and get what the algorithm decided. Each such place is examined as a concrete opportunity for unexpected, valuable discovery: the thing libraries, record stores, good bookshops and museums build into their design, and most software doesn't.
 
-`serendipity` is an **opt-in** audit with one lens (`references/lenses/serendipity.md`: read it in full, especially "When serendipity is wrong" and the ethics guard), a discovery surface inventory, and the scope statement. Its findings are opportunities and use the same ledger, IDs, approval and `fix` as everything else. A regular `audit` never runs it, and its findings are never marked "not re-found" by one.
+`serendipity` is an **opt-in** audit with one lens (`references/lenses/serendipity.md`: read it in full, especially "When serendipity is wrong" and the ethics guard), a discovery surface inventory, and the scope statement. Its findings are opportunities and use the same findings file, IDs, approval and `fix` as everything else. A regular `audit` never runs it, and its findings are never marked "not re-found" by one.
 
 ## 1. Applicability first
 Before the inventory, decide in two or three lines whether the product has anything to discover: content, items, records with rich connections, or other users. Use the inventory, CONTEXT.md and the README.

@@ -2,7 +2,7 @@
 
 **The question:** is there data, a state, an action, a configuration or feedback that exists in the backend (the database, the API, background jobs, logs, configuration) and that a user would want to know, act on or configure, but that appears nowhere in the UI that user can reach?
 
-This lens works **backend first**: start from the schema, jobs, config and logs, and look for the read path to the user. The other lenses start from the user's workflow. When a gap fits a more specific lens (stored history with no viewer is also `history`), check `ledger.py keys` for that area across all lenses and reuse an existing key for the same gap rather than creating a second one.
+This lens works **backend first**: start from the schema, jobs, config and logs, and look for the read path to the user. The other lenses start from the user's workflow. When a gap fits a more specific lens (stored history with no viewer is also `history`), check `findings.py keys` for that area across all lenses and reuse an existing key for the same gap rather than creating a second one.
 
 **Only real data.** Every finding names a specific column, response attribute, job state, config value or log that exists. Never suggest surfacing something the system doesn't track or compute; that's a feature request for another lens, not a surfacing gap. Don't suggest surfacing data with no user value (internal IDs, cache keys, plumbing).
 

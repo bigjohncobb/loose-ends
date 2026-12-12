@@ -12,7 +12,7 @@ This folder is the complete `loose-ends/` output of one run on [linkding](https:
 | [`LE-027-fix.diff`](LE-027-fix.diff) | The first plan item, fixed with `next`: a self-serve "Regenerate feed URLs" action, with 7 tests |
 | [`CONTEXT.md`](CONTEXT.md), [`inventory.md`](inventory.md) | What `init` and `map` wrote |
 | [`POWER.md`](POWER.md), [`SURFACE.md`](SURFACE.md), [`COLLAB.md`](COLLAB.md) | The scope statements, inventories and profiles from `power`, `surface` and `collab` |
-| [`ledger.json`](ledger.json) | The source of truth the files above are rendered from |
+| [`findings.json`](findings.json) | The source of truth the files above are rendered from |
 
 ## What it found
 
@@ -30,6 +30,21 @@ This folder is the complete `loose-ends/` output of one run on [linkding](https:
 
 - **CONTEXT.md is inferred.** No maintainer was interviewed; every line came from linkding's README, docs and code and is marked "(inferred)". Severities reflect that reading.
 - **`power`, `surface` and `workarounds` ran as one agent each** across the whole product, rather than one agent per area, to keep the cost down.
-- **The ledger was rebuilt once.** The run found six problems in the skill itself (fixed in 0.6.1, see the changelog), so the saved agent files were merged again with the fixed script. The findings, IDs and evidence are the agents' own; workarounds that the agents had filed as "other" were re-filed under the tool values added in 0.6.1, and three findings were marked with `risk`.
+- **The findings were rebuilt once.** The run found six problems in the skill itself (fixed in 0.6.1, see the changelog), so the saved agent files were merged again with the fixed script. The findings, IDs and evidence are the agents' own; workarounds that the agents had filed as "other" were re-filed under the tool values added in 0.6.1, and three findings were marked with `risk`.
 - **Cost:** about 1 million subagent tokens for the whole run, roughly 640,000 of them for the 5-agent audit.
 - **The fix** in `LE-027-fix.diff` was made on a local branch; linkding's full test suite passed (1,387 tests) and ruff and djlint were clean.
+
+## Checked against linkding's issue tracker
+
+After the run, all 58 findings were compared with linkding's 838 GitHub issues (read-only, December 2026). For each finding, the maintainer's comments on the matching issues decided the verdict.
+
+| Verdict | Findings | What it means |
+|---|---|---|
+| Already requested | 21 | An open issue asks for the same thing. The most-wanted: dead-link detection (#68, 40 👍; LE-009 and LE-045), tag suggestions (#917, LE-049), and #69, #492, #609, #456 |
+| Related | 24 | Issues touch the area but ask for something materially different |
+| Partly done | 1 | LE-028: bundle feeds were built (#1151), but they 404 in feed readers, the bug the audit found |
+| Declined by the maintainer | 4 | LE-005, LE-012, LE-023 and LE-050, e.g. "no plans to build linkding into a full blown archiving solution" (#1053) |
+| Not raised by anyone | 8 | Including LE-008 (trash for deleted bookmarks, High) and LE-037 (bundles and auto-tag rules break on tag rename) |
+| Already built (finding wrong) | 0 | |
+
+Two lessons for the skill: four findings (all Medium or Low) re-raise things the maintainer declined, which reading the tracker during the audit would have caught; and LE-009 and LE-045 both answer #68, an overlap the duplicate check missed.

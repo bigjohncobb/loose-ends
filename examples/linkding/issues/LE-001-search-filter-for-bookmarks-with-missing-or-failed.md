@@ -3,7 +3,7 @@
 Title: Search filter for bookmarks with missing or failed snapshots
 Priority: normal
 Tracker: Feature
-Severity: Medium · Effort: S · Lens: search · Feature: Archiving and assets · Status: approved
+Severity: Medium · Effort: low · Lens: search · Feature: Archiving and assets · Status: approved
 Root cause: never-considered · Change: computation, ui · Power user: Advanced search and filtering
 
 ## Current behavior

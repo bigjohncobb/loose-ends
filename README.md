@@ -10,7 +10,7 @@ Some examples of what it finds:
 - The backend tracks login failures, but no screen shows them.
 - Users export to a spreadsheet every Friday because the app has no filter for the thing they need.
 
-Each finding cites the code that shows the gap and is written as an issue an engineer can pick up, rated by severity and effort. Findings live in a ledger with stable IDs, so a re-audit shows what's new, what's fixed and what came back.
+Each finding cites the code that shows the gap and is written as an issue an engineer can pick up, rated by severity and effort. Findings are stored with stable IDs, so a re-audit shows what's new, what's fixed and what came back.
 
 ## Example
 
@@ -42,7 +42,7 @@ git clone https://github.com/bigjohncobb/loose-ends ~/.claude/skills/loose-ends
 
 Use one or the other, not both. Installed as a plugin, the command is `/loose-ends:loose-ends`; plain `/loose-ends` works too unless another command already has that name. The examples below use the short form.
 
-Requires Python 3.8+ for the ledger script (standard library only).
+Requires Python 3.8+ for its findings script (standard library only).
 
 ## Quick start
 
@@ -103,22 +103,22 @@ Everything goes in a `loose-ends/` folder at the root of the audited project:
 loose-ends/
   CONTEXT.md      product, roles, platforms, non-goals
   inventory.md    features and their actions
-  ledger.json     every finding, with its ID, status and history
+  findings.json     every finding, with its ID, status and history
   REPORT.md       findings by severity, quick wins, changes since the last audit
   PLAN.md         the accepted fix plan and its progress
   issues/         one Markdown issue per approved finding
 ```
 
-`ledger.json` is the source of truth. `REPORT.md`, `PLAN.md` and the issue files are rendered from it by `scripts/ledger.py`, so edit through the script rather than by hand. Commit the folder if you want to share the backlog with your team.
+`findings.json` is the source of truth. `REPORT.md`, `PLAN.md` and the issue files are rendered from it by `scripts/findings.py`, so edit through the script rather than by hand. Commit the folder if you want to share the backlog with your team.
 
 ## How an audit works
 
 1. It reads `CONTEXT.md`, so a desktop-only tool isn't told it lacks a mobile app.
-2. It maps the features, then hands each area to a subagent with the lenses to apply. Each agent writes its findings to a file and checks it with `ledger.py check`, so findings reach the ledger exactly as the agent wrote them.
+2. It maps the features, then hands each area to a subagent with the lenses to apply. Each agent writes its findings to a file and checks it with `findings.py check`, so findings are stored exactly as the agent wrote them.
 3. Every finding needs evidence: a `file:line` reference or a UI observation. When it claims something is missing, it says what it searched for.
-4. It drops non-goals, dismissed findings and duplicates (`ledger.py dupes` lists findings from different areas that look alike). One root cause with many symptoms becomes one finding with a list of instances.
-5. It rates each finding by severity (Blocker, High, Medium, Low) and effort (S, M, L). Most gaps are Medium or Low; Blocker is reserved for data loss, security, or a core job that can't be done at all.
-6. It merges the findings into the ledger and stops. Nothing becomes an issue until you approve it.
+4. It drops non-goals, dismissed findings and duplicates (`findings.py dupes` lists findings from different areas that look alike). One root cause with many symptoms becomes one finding with a list of instances.
+5. It rates each finding by severity (Blocker, High, Medium, Low) and effort (low, medium, high, xhigh: from a few hours to a project that needs its own design). Most gaps are Medium or Low; Blocker is reserved for data loss, security, or a core job that can't be done at all.
+6. It merges the findings into `findings.json` and stops. Nothing becomes an issue until you approve it.
 
 Audits are read-only. Only `fix` changes application code, and it shows a plan first when the change is large.
 

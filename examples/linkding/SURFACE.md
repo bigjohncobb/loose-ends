@@ -11,7 +11,7 @@ Audit scope:       All areas (bookmarks, tags, search-bundles, archiving-assets,
                    toasts, import results, computed values (paginator totals, tag counts, file sizes).
 Success criteria:  Every stored field, job state, config flag and computed value a regular user would
                    want is traced to a template/JS read path or filed; each gap reuses an existing
-                   ledger key where the gap was already filed under another lens.
+                   stored key where the gap was already filed under another lens.
 Assumptions:       UI = server-rendered templates in bookmarks/templates + bookmarks/frontend (in repo).
                    Browser extension and community apps are out of repo, so "surfaced" means the web UI.
                    last_login is maintained by Django's default update_last_login signal (not overridden).

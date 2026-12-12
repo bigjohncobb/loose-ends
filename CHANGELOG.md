@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0 — 2026-12-12
+- **"Ledger" is gone.** The findings file is `loose-ends/findings.json` and the script is `scripts/findings.py`. A project's old `ledger.json` is renamed the first time any command runs. Entries below keep the old names, as they were at the time.
+- **Effort is now low / medium / high / xhigh**, replacing S / M / L. high is ~2 to 6 weeks of cross-cutting work. xhigh is new: over ~6 weeks, or work that needs its own design first (a sharing model, real-time co-editing, a native app). `plan` notes xhigh items as projects. Ledgers written with S / M / L are upgraded when read, and S / M / L are still accepted by `merge`, `check` and `edit`. Where effort appears next to severity, it's labelled ("Medium · effort high"), since the two scales now share words.
+- The linkding example is re-rendered with the new scale.
+
 ## 0.7.0 — 2026-12-12
 - **`github` command** (`references/github.md`): files approved findings as GitHub issues with `gh`, and records each issue's number and link in the ledger, the issue file and REPORT.md. It never files a draft or the same finding twice. A dry run shows the repository, the issues and their labels first, and Claude asks before filing. In a clone of someone else's project, where `gh` resolves to the upstream repository, it refuses unless `--not-mine` is given. `--label` and `--tracker-labels` (Bug → bug, Feature → enhancement, Support → documentation) add labels, and a missing label stops the run before anything is filed. If `gh` fails partway, the issues already filed stay recorded, and a re-run skips them.
 - **`github --close`** comments on and closes the GitHub issues of done, resolved or dismissed findings; `fix` and `next` offer it.

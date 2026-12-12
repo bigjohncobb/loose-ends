@@ -3,7 +3,7 @@
 Title: Bulk delete and "delete all unused" for tags in the UI
 Priority: normal
 Tracker: Feature
-Severity: Medium · Effort: S · Lens: bulk · Feature: Tags · Status: approved
+Severity: Medium · Effort: low · Lens: bulk · Feature: Tags · Status: approved
 Root cause: admin-only · Change: ui · Power user: Bulk operations and scale
 
 ## Current behavior

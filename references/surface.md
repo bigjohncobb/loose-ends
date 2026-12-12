@@ -2,10 +2,10 @@
 
 The point of view: **the gap between what the system knows and what the user can see.** The system may track something the user cares about, calculate something they need for a decision, hold a state they need to understand, or offer an action they need to take, and the user has no idea any of it exists. The standard: if a user would want to know it, act on it or configure it, and it already exists in the system, it should be in the UI. Every piece of information, actionable state or meaningful configuration that lives only in the database, the admin console or the source code is a finding.
 
-`surface` is an audit with one lens (`references/lenses/surface.md`, read it in full), a backend-first inventory, and three extra outputs: the scope statement, the backend data inventory and the surface gap profile. It uses the same ledger, IDs, approval and `fix` as every other command.
+`surface` is an audit with one lens (`references/lenses/surface.md`, read it in full), a backend-first inventory, and three extra outputs: the scope statement, the backend data inventory and the surface gap profile. It uses the same findings file, IDs, approval and `fix` as every other command.
 
 ## 1. Before auditing: the scope statement
-Read CONTEXT.md, `ledger.py keys` (all areas, all lenses: many surfacing gaps may already be filed under `history`, `exceptions`, `notifications` or `lifecycle`; reuse those keys) and the inventory if fresh. Then state, in the reply and at the top of `SURFACE.md`:
+Read CONTEXT.md, `findings.py keys` (all areas, all lenses: many surfacing gaps may already be filed under `history`, `exceptions`, `notifications` or `lifecycle`; reuse those keys) and the inventory if fresh. Then state, in the reply and at the top of `SURFACE.md`:
 
 ```
 Audit scope:       <areas, and which backend sources: models, API, jobs, config, logs, computed values>
@@ -59,7 +59,7 @@ User segments most affected:                 end users / operators / admins, and
 Quick wins identified:                       <count of UI-only changes surfacing High or Medium value data>
 ```
 
-The counts come from the inventory (categories) and the findings (change types). Count; don't estimate. Quick wins here are surface findings with `change_type` exactly `["ui"]` and severity Medium or above. That can differ from the ledger's effort-based quick wins: report this one in the profile, and the ledger's in the summary.
+The counts come from the inventory (categories) and the findings (change types). Count; don't estimate. Quick wins here are surface findings with `change_type` exactly `["ui"]` and severity Medium or above. That can differ from the report's effort-based quick wins: report this one in the profile, and the report's in the summary.
 
 ## 5. Write `loose-ends/SURFACE.md`
 `surface` writes this file itself. It contains the date and commit, the scope statement, the profile, the full backend data inventory, and a pointer to REPORT.md's "UI surface findings by category" section. On a re-run, overwrite it, and add one line under the profile comparing it with the previous counts.

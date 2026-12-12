@@ -8,7 +8,7 @@
 Title: Bulk archive for invoices
 Priority: urgent | high | normal | low
 Tracker: Bug | Feature | Support
-Severity: High · Effort: S · Lens: bulk · Feature: Billing · Status: approved
+Severity: High · Effort: low · Lens: bulk · Feature: Billing · Status: approved
 
 ## Current behavior
 What actually happens now, from the user's side, then the code that makes it so.
@@ -29,9 +29,9 @@ Which parts of the system are affected: files, modules, user flows, roles, platf
 - [ ] Clear, testable acceptance criteria, one per line
 ```
 
-`ledger.py` renders this from the finding, so you never write the file yourself.
+`findings.py` renders this from the finding, so you never write the file yourself.
 
-## 2. The finding schema (what agents return and `ledger.py merge` takes)
+## 2. The finding schema (what agents return and `findings.py merge` takes)
 
 ```json
 {
@@ -40,7 +40,7 @@ Which parts of the system are affected: files, modules, user flows, roles, platf
   "feature": "billing",
   "lens": "bulk",
   "severity": "high",
-  "effort": "S",
+  "effort": "low",
   "tracker": "Feature",
   "current": "…",
   "expected": "…",
@@ -66,7 +66,7 @@ Which parts of the system are affected: files, modules, user flows, roles, platf
 
 | Field | Rule |
 |---|---|
-| `key` | `<area-slug>:<lens>:<capability-slug>`, lowercase kebab-case. **Reuse an existing key** (from `ledger.py keys`) for the same gap. A new key means a new ID. Name the capability, not the wording: `archive-invoices`, not `cannot-archive-many-invoices-at-once` |
+| `key` | `<area-slug>:<lens>:<capability-slug>`, lowercase kebab-case. **Reuse an existing key** (from `findings.py keys`) for the same gap. A new key means a new ID. Name the capability, not the wording: `archive-invoices`, not `cannot-archive-many-invoices-at-once` |
 | `feature` | Optional: the area slug, the key's first part. The script always sets it from the key; the report shows the area's name from `inventory.md` |
 | `lens` | One of: bulk, recurring, team, lifecycle, import-export, undo, api, exceptions, presets, history, self-serve, mobile, keyboard, search, notifications, customization, scale, surface, adjacent, serendipity. It must match the key's middle part |
 | `root_cause` | Required. `intentional-scope` (a product decision; usually means drop it, or file it as Low with the reading stated), `admin-only` (exists, but only operators can see or do it), `tech-debt` (built partially or the old way), `never-considered`, `complexity-underestimated` (attempted but stopped short), `unknown` |
@@ -74,7 +74,7 @@ Which parts of the system are affected: files, modules, user flows, roles, platf
 | `verified` | Default `true`. `false` when the code couldn't confirm the capability is absent rather than just hard to find (e.g. it might come from a service or config you can't see). The report and issue mark it UNVERIFIED |
 | `instances` | Optional list. When one root cause explains many gaps, file one finding and list each place here |
 | `interpretations` | Optional. When the gap has more than one valid reading (intentional simplification, power user gap, missing feature, technical constraint), give the other readings here instead of silently picking the most alarming one |
-| `category` | Set it when the command you're running has categories, on every finding it reports, whatever the finding's lens: `power` (`references/power.md` §1), `surface` (`references/lenses/surface.md`), `collab` (`references/lenses/team.md`), `serendipity` (dimensions in `references/lenses/serendipity.md`). Leave it out in a regular audit. The ledger keeps one category per command, so a finding re-found by `power` and by `surface` appears in both report sections |
+| `category` | Set it when the command you're running has categories, on every finding it reports, whatever the finding's lens: `power` (`references/power.md` §1), `surface` (`references/lenses/surface.md`), `collab` (`references/lenses/team.md`), `serendipity` (dimensions in `references/lenses/serendipity.md`). Leave it out in a regular audit. Each finding keeps one category per command, so a finding re-found by `power` and by `surface` appears in both report sections |
 | `risk` | Optional: `data-loss` or `security` when the gap can lose user data (hard delete, silent overwrite) or expose it (a credential users can't revoke). `plan` puts these first whatever their effort. It doesn't change the severity rules |
 | `workaround` | Optional, encouraged: `{tool, description, load_bearing}`. What users reach for instead today; tools and rules in `references/workarounds.md` §1 |
 | `severity` / `effort` / `tracker` | Per `references/severity.md` |

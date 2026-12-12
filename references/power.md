@@ -2,7 +2,7 @@
 
 The point of view: the **most capable, most engaged users**, who use the product daily and at volume, know every shortcut it has, and are hitting the ceiling of what it lets them do. They stay longest, pay most and refer most, and they leave when the product stops growing with them. The standard is whether the user who knows the product best can work at the speed, scale and depth they're capable of. Every wall a power user hits that a beginner wouldn't notice is a finding.
 
-`power` is an audit with a fixed set of lenses, a power-user filter on every finding, and three extra outputs: the scope statement, the capability inventory and the readiness profile. It uses the same ledger, IDs, approval and `fix` as every other command.
+`power` is an audit with a fixed set of lenses, a power-user filter on every finding, and three extra outputs: the scope statement, the capability inventory and the readiness profile. It uses the same findings file, IDs, approval and `fix` as every other command.
 
 ## 1. Lenses and categories
 Run these lenses (minus any CONTEXT.md skips), and give every finding a `category`:
@@ -22,7 +22,7 @@ Run these lenses (minus any CONTEXT.md skips), and give every finding a `categor
 The lens says what kind of gap it is; the category says where it sits in the power report. A pagination limit is lens `scale`, category `bulk-scale` or `performance` (pick the one the user feels: "I page through 40 screens" is bulk-scale; "the list takes 9 seconds" is performance).
 
 ## 2. Before auditing: the scope statement
-Read CONTEXT.md (its **Power users** section, see `references/context.md`), the inventory and the ledger keys. Then state, in the reply and at the top of `POWER.md`:
+Read CONTEXT.md (its **Power users** section, see `references/context.md`), the inventory and the finding keys. Then state, in the reply and at the top of `POWER.md`:
 
 ```
 Audit scope:          <areas and lenses examined>
@@ -82,13 +82,13 @@ Performance at scale:                degrades / adequate / strong
 Most critical power user gap:        <the single limitation most likely to send a power user to a competitor, with its ID>
 Most common power user workaround:   <what power users are probably doing to compensate, e.g. spreadsheets, browser bookmarks, scripts against the API>
 Estimated power user churn risk:     low / medium / high, with a one-line rationale grounded in the findings
-Quick wins identified:               <count, from ledger.py status>
+Quick wins identified:               <count, from findings.py status>
 ```
 
 Each rating follows from the inventory and the findings. Say in a line what it rests on. Churn risk is an expert judgment, not a measurement; say so once, and never invent usage or churn numbers.
 
 ## 6. Write `loose-ends/POWER.md`
-`power` writes this file itself (it isn't rendered by the ledger). It contains the date and commit, the scope statement, the readiness profile, the capability inventory, and a pointer to REPORT.md's "Power user findings by category" section for the findings. On a re-run, overwrite it, and add a line under the profile comparing it with the previous ratings ("Search: basic → moderate since 2026-11-02").
+`power` writes this file itself (it isn't rendered by `findings.py`). It contains the date and commit, the scope statement, the readiness profile, the capability inventory, and a pointer to REPORT.md's "Power user findings by category" section for the findings. On a re-run, overwrite it, and add a line under the profile comparing it with the previous ratings ("Search: basic → moderate since 2026-11-02").
 
 ## 7. Deliver
 In your reply, in this order:

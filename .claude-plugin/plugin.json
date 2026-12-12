@@ -1,7 +1,7 @@
 {
   "name": "loose-ends",
-  "version": "0.7.0",
-  "description": "Product gap audits of a codebase: finds where features stop short (no bulk, undo, history, export, API, sharing\u2026), ranks the gaps, drafts issues, keeps a ledger with stable IDs, and suggests a fix plan.",
+  "version": "0.8.0",
+  "description": "Product gap audits of a codebase: finds where features stop short (no bulk, undo, history, export, API, sharing\u2026), ranks the gaps, drafts issues, keeps findings with stable IDs, and suggests a fix plan.",
   "author": {
     "name": "bigjohncobb"
   },

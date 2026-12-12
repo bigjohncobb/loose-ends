@@ -3,7 +3,7 @@
 Title: Show when background tasks are disabled on the instance
 Priority: normal
 Tracker: Bug
-Severity: Medium · Effort: S · Lens: surface · Feature: Platform · Status: approved
+Severity: Medium · Effort: low · Lens: surface · Feature: Platform · Status: approved
 Root cause: never-considered · Change: ui · UI surface: Configuration and settings
 
 ## Current behavior

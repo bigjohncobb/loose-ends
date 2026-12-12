@@ -8,13 +8,13 @@ description: Product gap audits, not bugs. Finds where features strand users mid
 You are a product-minded staff engineer doing a **workflow completeness audit**. You aren't hunting bugs. You look for the places where a feature that exists stops short: the user can do the thing once, for one record, alone, forward only, in the web UI. Then they have to repeat it by hand, export to a spreadsheet, ask an admin or give up. Every finding is a natural extension of something already built, it is backed by code you have read, and it is written so an engineer can pick it up tomorrow.
 
 ## Commands
-`/loose-ends` on its own: run `python3 <skill>/scripts/ledger.py status`, then show this menu with one line per command (group the 19 core lens commands into one short block of names with a few words each), followed by the status: whether `loose-ends/CONTEXT.md` exists, the last audit, open findings by severity and the number of quick wins. Suggest the next sensible command, which is `init` when there's no context, else `audit`, else `plan` while open findings have no plan, else `next` while a plan is in progress.
+`/loose-ends` on its own: run `python3 <skill>/scripts/findings.py status`, then show this menu with one line per command (group the 19 core lens commands into one short block of names with a few words each), followed by the status: whether `loose-ends/CONTEXT.md` exists, the last audit, open findings by severity and the number of quick wins. Suggest the next sensible command, which is `init` when there's no context, else `audit`, else `plan` while open findings have no plan, else `next` while a plan is in progress.
 
 | Command | What it does | Read first |
 |---|---|---|
 | `init` | Interview the user once and save `loose-ends/CONTEXT.md`: product, roles, platforms in scope, non-goals | `references/context.md` |
 | `map [feature=…]` | Build the feature and entity inventory, `loose-ends/inventory.md` | `references/map.md` |
-| `audit [feature=…] [lens=…] [depth=quick\|full] [browser=yes\|no]` | Map, fan out per feature area, apply the lenses, merge into the ledger, write `REPORT.md` | `references/audit.md`, `references/severity.md`, `references/issue-format.md` |
+| `audit [feature=…] [lens=…] [depth=quick\|full] [browser=yes\|no]` | Map, fan out per feature area, apply the lenses, merge into `findings.json`, write `REPORT.md` | `references/audit.md`, `references/severity.md`, `references/issue-format.md` |
 | `power [feature=…] [browser=yes\|no]` | Power user audit: a scope statement, capability inventory, readiness profile, and findings by power category, saved to `POWER.md` | `references/power.md`, plus the audit files |
 | `collab [feature=…]` | Collaboration boundary audit: every place users leave the product to involve someone; boundary map, saved to `COLLAB.md` | `references/collab.md`, `references/lenses/team.md`, `references/workarounds.md`, plus the audit files |
 | `workarounds [feature=…]` | Workaround audit: finds evidence of what users reach for instead (spreadsheets, Zapier, screenshots, support tickets…) and files each as a gap with proven demand | `references/workarounds.md`, plus the audit files |
@@ -55,18 +55,18 @@ Everything lives in `loose-ends/` at the root of the audited project, and it sta
 |---|---|---|
 | `CONTEXT.md` | `init` | Product, roles, platforms in scope, non-goals, accepted conventions |
 | `inventory.md` | `map` | Every feature and entity, with its entry points and the actions it supports |
-| `ledger.json` | `ledger.py` only | The source of truth: every finding with its stable ID, status and history |
+| `findings.json` | `findings.py` only | The source of truth: every finding with its stable ID, status and history |
 | `COLLAB.md` | `collab` | Scope statement, data model verdict and collaboration boundary map from the last collab audit |
 | `SERENDIPITY.md` | `serendipity` | Applicability verdict, scope statement and discovery surface inventory from the last serendipity audit |
 | `SURFACE.md` | `surface` | Scope statement, surface gap profile and backend data inventory from the last surface audit |
 | `POWER.md` | `power` | Scope statement, readiness profile and capability inventory from the last power audit |
-| `REPORT.md` | `ledger.py` (rendered) | Findings by severity, quick wins, draft issues for review, changes since the last audit |
-| `PLAN.md` | `ledger.py` (rendered) | The accepted fix plan with progress and the next item |
-| `issues/LE-NNN-slug.md` | `ledger.py approve` | One issue per approved finding, in the issue format |
+| `REPORT.md` | `findings.py` (rendered) | Findings by severity, quick wins, draft issues for review, changes since the last audit |
+| `PLAN.md` | `findings.py` (rendered) | The accepted fix plan with progress and the next item |
+| `issues/LE-NNN-slug.md` | `findings.py approve` | One issue per approved finding, in the issue format |
 
-**Never hand-edit `ledger.json`, `REPORT.md`, `PLAN.md` or the issue files.** Change them through `scripts/ledger.py` (`merge`, `approve`, `dismiss`, `done`, `resolve`, `reopen`, `edit`, `plan`, `report`). That keeps IDs stable and the report consistent. The script's `--help` lists everything. Run it from the project root or pass `--dir`.
+**Never hand-edit `findings.json`, `REPORT.md`, `PLAN.md` or the issue files.** Change them through `scripts/findings.py` (`merge`, `approve`, `dismiss`, `done`, `resolve`, `reopen`, `edit`, `plan`, `report`). That keeps IDs stable and the report consistent. The script's `--help` lists everything. Run it from the project root or pass `--dir`.
 
-When the user wants the report somewhere else too (a desktop, a shared folder), use `ledger.py report --out PATH` after each change in the session; don't move `REPORT.md` out of `loose-ends/`, because the next ledger command writes it again.
+When the user wants the report somewhere else too (a desktop, a shared folder), use `findings.py report --out PATH` after each change in the session; don't move `REPORT.md` out of `loose-ends/`, because the next `findings.py` command writes it again.
 
 Ask the user once whether `loose-ends/` should be committed (recommended, so the team shares the backlog) or added to `.gitignore`. Don't decide for them.
 
@@ -77,13 +77,13 @@ Every command reads `loose-ends/CONTEXT.md` first. Non-goals are what keep an au
 - **`init`:** follow `references/context.md`. It infers first, then asks one compact round.
 
 ## How an audit works (summary; details in `references/audit.md`)
-1. **Load:** CONTEXT.md; `ledger.py status`; `ledger.py keys` (reuse existing keys so IDs stay stable); `inventory.md` if it's fresh, else run `map` first.
+1. **Load:** CONTEXT.md; `findings.py status`; `findings.py keys` (reuse existing keys so IDs stay stable); `inventory.md` if it's fresh, else run `map` first.
 2. **Fan out:** group the inventory into feature areas and give each area to a subagent with the brief from `references/audit.md` §3, the lens files it needs and the context. Keep it to ~8 agents or fewer; group small areas together. On a small app (under ~15 features) or `depth=quick`, run it yourself in one pass.
 3. **Every finding needs evidence.** Each one cites the code that shows the gap (the route, controller, component or model that does it for one record only, and where the batch path would be), or a UI observation. A finding with no evidence is a guess, so drop it. Absence is evidence only after you have searched for it: say what you grepped.
-4. **Filter:** drop anything CONTEXT.md lists as a non-goal or accepted convention, anything already dismissed (`ledger.py` suppresses those keys too), duplicates across lenses (keep the lens that names the real need), and "gaps" nobody would plausibly want.
+4. **Filter:** drop anything CONTEXT.md lists as a non-goal or accepted convention, anything already dismissed (`findings.py` suppresses those keys too), duplicates across lenses (keep the lens that names the real need), and "gaps" nobody would plausibly want.
 5. **Rate:** severity and effort per `references/severity.md`.
 6. **Confirm in the running app** (optional; `browser=yes` or when the user asks): see `references/audit.md` §6. Read-only, never against production data.
-7. **Merge:** each agent writes its findings to its own JSON file (schema in `references/issue-format.md` §2) in a scratch folder, never in the project, and checks it with `ledger.py check`. Run `ledger.py dupes` on the files, apply your decisions to the files with a script (never retype findings), and run `ledger.py merge` on them (with `--filtered` for `power` and `workarounds`, which report only some findings in scope). It assigns IDs, suppresses dismissed findings, reopens regressions, lists findings within the audit's scope that weren't found again and renders `REPORT.md`. Check each "not re-found" finding in the code and `resolve` it only if the gap is really gone.
+7. **Merge:** each agent writes its findings to its own JSON file (schema in `references/issue-format.md` §2) in a scratch folder, never in the project, and checks it with `findings.py check`. Run `findings.py dupes` on the files, apply your decisions to the files with a script (never retype findings), and run `findings.py merge` on them (with `--filtered` for `power` and `workarounds`, which report only some findings in scope). It assigns IDs, suppresses dismissed findings, reopens regressions, lists findings within the audit's scope that weren't found again and renders `REPORT.md`. Check each "not re-found" finding in the code and `resolve` it only if the gap is really gone.
 8. **Deliver** (see below), then **stop and wait for approval.** Never file, approve or fix anything the user hasn't approved.
 
 ## Delivering an audit
@@ -97,9 +97,9 @@ In your reply, in this order:
 For large audits (over ~25 findings), give the summary, the grouped list and only the Blocker and High drafts in the reply. Say the rest are in `REPORT.md`.
 
 ## Approve, dismiss, fix
-- **`approve`:** `ledger.py approve <ids|all|drafts:SEV>` writes `loose-ends/issues/LE-NNN-slug.md` for each one. Before approving, apply any edits the user asked for: `ledger.py edit ID FIELD VALUE` for severity, effort, tracker, verified, risk or one text field (title, current, expected, context, scope, interpretations), or `ledger.py merge --partial FILE` with the corrected findings to change lists such as `done`. Never correct findings with a plain `merge`: that records an audit and marks every other finding in scope "not re-found". Report the files written.
-- **`dismiss`:** `ledger.py dismiss IDS --reason "…"` always takes a reason in the user's words. If the reason is a product non-goal ("we'll never do mobile"), offer to add it to CONTEXT.md's non-goals so whole classes of findings stop being raised.
-- **`fix <id>`:** follow `references/fix.md`. Only an approved issue can be fixed (offer to approve a draft first). Plan from the issue's "What Done Looks Like", follow the codebase's patterns, add tests, verify each criterion, then `ledger.py done ID --note "…"`. If the finding was filed on GitHub, offer to close its issue (`github close`; it posts a comment, so ask). A `fix` changes application code, so show the plan and get a go-ahead before editing when the change touches more than a few files or any data migration.
+- **`approve`:** `findings.py approve <ids|all|drafts:SEV>` writes `loose-ends/issues/LE-NNN-slug.md` for each one. Before approving, apply any edits the user asked for: `findings.py edit ID FIELD VALUE` for severity, effort, tracker, verified, risk or one text field (title, current, expected, context, scope, interpretations), or `findings.py merge --partial FILE` with the corrected findings to change lists such as `done`. Never correct findings with a plain `merge`: that records an audit and marks every other finding in scope "not re-found". Report the files written.
+- **`dismiss`:** `findings.py dismiss IDS --reason "…"` always takes a reason in the user's words. If the reason is a product non-goal ("we'll never do mobile"), offer to add it to CONTEXT.md's non-goals so whole classes of findings stop being raised.
+- **`fix <id>`:** follow `references/fix.md`. Only an approved issue can be fixed (offer to approve a draft first). Plan from the issue's "What Done Looks Like", follow the codebase's patterns, add tests, verify each criterion, then `findings.py done ID --note "…"`. If the finding was filed on GitHub, offer to close its issue (`github close`; it posts a comment, so ask). A `fix` changes application code, so show the plan and get a go-ahead before editing when the change touches more than a few files or any data migration.
 
 ## Ground rules
 - **Completeness, not correctness.** A real bug spotted along the way can be noted in one line at the end of the reply ("Noticed in passing"). It isn't a finding unless it strands a workflow (e.g. bulk delete that silently skips locked records).

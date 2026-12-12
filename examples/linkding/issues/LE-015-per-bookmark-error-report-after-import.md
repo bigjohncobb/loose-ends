@@ -3,7 +3,7 @@
 Title: Per-bookmark error report after import
 Priority: normal
 Tracker: Feature
-Severity: Medium · Effort: S · Lens: import-export · Feature: Import, export and API · Status: approved
+Severity: Medium · Effort: low · Lens: import-export · Feature: Import, export and API · Status: approved
 Root cause: never-considered · Change: ui, computation · UI surface: Error and validation state · Power user: Import, export and data portability
 
 ## Current behavior

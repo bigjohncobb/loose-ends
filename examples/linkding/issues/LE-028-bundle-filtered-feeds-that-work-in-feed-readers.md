@@ -3,7 +3,7 @@
 Title: Bundle-filtered feeds that work in feed readers
 Priority: normal
 Tracker: Bug
-Severity: Medium · Effort: S · Lens: api · Feature: Sharing and feeds · Status: approved
+Severity: Medium · Effort: low · Lens: api · Feature: Sharing and feeds · Status: approved
 Root cause: complexity-underestimated · Change: api, ui · Power user: Notification and alert control
 
 ## Current behavior

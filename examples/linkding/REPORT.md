@@ -1,6 +1,6 @@
 # Loose ends report
 
-_Rendered by `ledger.py` from `ledger.json`; edits here are overwritten. Use `/loose-ends approve|dismiss|fix` instead._
+_Rendered by `findings.py` from `findings.json`; edits here are overwritten. Use `/loose-ends approve|dismiss|fix` instead._
 
 Last audit: #5 on 2026-12-12, all features; lenses: keyboard, bulk, customization, presets, api, import-export, recurring, notifications, search, team, lifecycle, history, scale; filtered, commit `33a9c58`.
 
@@ -30,29 +30,29 @@ Closed: 1 done, 0 resolved, 0 dismissed.
 
 ## Quick wins
 
-Blocker, High or Medium impact with Small effort.
+Blocker, High or Medium impact with low effort.
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-001 | Search filter for bookmarks with missing or failed snapshots | Archiving and assets | search | S | approved |
-| LE-002 | Failure reason for HTML, PDF and Internet Archive snapshots | Archiving and assets | exceptions | S | approved |
-| LE-003 | Save existing and imported bookmarks to the Internet Archive | Archiving and assets | bulk | S | draft |
-| LE-009 | Dead-link handling in Refresh from website | Bookmarks | exceptions | S | approved |
-| LE-010 | Bulk edit on small screens | Bookmarks | mobile | S | draft |
-| LE-015 | Per-bookmark error report after import | Import, export and API | import-export | S | approved |
-| LE-016 | Map browser bookmark folders to tags on import | Import, export and API | import-export | S | draft |
-| LE-018 | Export the current search, tag or bundle | Import, export and API | import-export | S | draft |
-| LE-021 | Bulk bookmark actions in the REST API | Import, export and API | api | S | approved |
-| LE-022 | API endpoints for snapshot, metadata refresh and profile settings | Import, export and API | api | S | approved |
-| LE-024 | Read-only API tokens and last-used dates | Import, export and API | api | S | draft |
-| LE-028 | Bundle-filtered feeds that work in feed readers | Sharing and feeds | api | S | approved |
-| LE-029 | Shared feeds that surface newly shared older bookmarks | Sharing and feeds | notifications | S | approved |
-| LE-037 | Update bundles and auto-tag rules on tag rename, merge or delete | Tags | lifecycle | S | approved |
-| LE-038 | Bulk delete and "delete all unused" for tags in the UI | Tags | bulk | S | approved |
-| LE-040 | Tag rename, merge, counts and auto-tag rules in the REST API | Tags | api | S | approved |
-| LE-041 | Apply auto-tagging rules to existing and imported bookmarks | Tags | presets | S | draft |
-| LE-052 | Show when background tasks are disabled on the instance | Platform | surface | S | approved |
-| LE-057 | Field and state operators in the search syntax | Search and bundles | search | S | draft |
+| LE-001 | Search filter for bookmarks with missing or failed snapshots | Archiving and assets | search | low | approved |
+| LE-002 | Failure reason for HTML, PDF and Internet Archive snapshots | Archiving and assets | exceptions | low | approved |
+| LE-003 | Save existing and imported bookmarks to the Internet Archive | Archiving and assets | bulk | low | draft |
+| LE-009 | Dead-link handling in Refresh from website | Bookmarks | exceptions | low | approved |
+| LE-010 | Bulk edit on small screens | Bookmarks | mobile | low | draft |
+| LE-015 | Per-bookmark error report after import | Import, export and API | import-export | low | approved |
+| LE-016 | Map browser bookmark folders to tags on import | Import, export and API | import-export | low | draft |
+| LE-018 | Export the current search, tag or bundle | Import, export and API | import-export | low | draft |
+| LE-021 | Bulk bookmark actions in the REST API | Import, export and API | api | low | approved |
+| LE-022 | API endpoints for snapshot, metadata refresh and profile settings | Import, export and API | api | low | approved |
+| LE-024 | Read-only API tokens and last-used dates | Import, export and API | api | low | draft |
+| LE-028 | Bundle-filtered feeds that work in feed readers | Sharing and feeds | api | low | approved |
+| LE-029 | Shared feeds that surface newly shared older bookmarks | Sharing and feeds | notifications | low | approved |
+| LE-037 | Update bundles and auto-tag rules on tag rename, merge or delete | Tags | lifecycle | low | approved |
+| LE-038 | Bulk delete and "delete all unused" for tags in the UI | Tags | bulk | low | approved |
+| LE-040 | Tag rename, merge, counts and auto-tag rules in the REST API | Tags | api | low | approved |
+| LE-041 | Apply auto-tagging rules to existing and imported bookmarks | Tags | presets | low | draft |
+| LE-052 | Show when background tasks are disabled on the instance | Platform | surface | low | approved |
+| LE-057 | Field and state operators in the search syntax | Search and bundles | search | low | draft |
 
 ## Findings by severity
 
@@ -64,73 +64,73 @@ None.
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-008 | Trash and restore for deleted bookmarks | Bookmarks | undo | M | approved |
-| LE-014 | Preview and undo for bookmark imports | Import, export and API | undo | M | approved |
+| LE-008 | Trash and restore for deleted bookmarks | Bookmarks | undo | medium | approved |
+| LE-014 | Preview and undo for bookmark imports | Import, export and API | undo | medium | approved |
 
 ### Medium (26)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-001 | Search filter for bookmarks with missing or failed snapshots | Archiving and assets | search | S | approved |
-| LE-002 | Failure reason for HTML, PDF and Internet Archive snapshots | Archiving and assets | exceptions | S | approved |
-| LE-003 | Save existing and imported bookmarks to the Internet Archive | Archiving and assets | bulk | S | draft |
-| LE-009 | Dead-link handling in Refresh from website | Bookmarks | exceptions | S | approved |
-| LE-010 | Bulk edit on small screens | Bookmarks | mobile | S | draft |
-| LE-015 | Per-bookmark error report after import | Import, export and API | import-export | S | approved |
-| LE-016 | Map browser bookmark folders to tags on import | Import, export and API | import-export | S | draft |
-| LE-018 | Export the current search, tag or bundle | Import, export and API | import-export | S | draft |
-| LE-021 | Bulk bookmark actions in the REST API | Import, export and API | api | S | approved |
-| LE-022 | API endpoints for snapshot, metadata refresh and profile settings | Import, export and API | api | S | approved |
-| LE-024 | Read-only API tokens and last-used dates | Import, export and API | api | S | draft |
-| LE-028 | Bundle-filtered feeds that work in feed readers | Sharing and feeds | api | S | approved |
-| LE-029 | Shared feeds that surface newly shared older bookmarks | Sharing and feeds | notifications | S | approved |
-| LE-037 | Update bundles and auto-tag rules on tag rename, merge or delete | Tags | lifecycle | S | approved |
-| LE-038 | Bulk delete and "delete all unused" for tags in the UI | Tags | bulk | S | approved |
-| LE-040 | Tag rename, merge, counts and auto-tag rules in the REST API | Tags | api | S | approved |
-| LE-041 | Apply auto-tagging rules to existing and imported bookmarks | Tags | presets | S | draft |
-| LE-052 | Show when background tasks are disabled on the instance | Platform | surface | S | approved |
-| LE-057 | Field and state operators in the search syntax | Search and bundles | search | S | draft |
-| LE-017 | Run large imports as a background job | Import, export and API | scale | M | draft |
-| LE-019 | Complete self-service export of a user's data | Import, export and API | import-export | M | draft |
-| LE-023 | Detect deleted bookmarks when syncing via the API | Import, export and API | api | M | draft |
-| LE-036 | Faithful "Create bundle from search" for boolean queries | Search and bundles | search | M | draft |
-| LE-039 | Undo for tag merge and tag delete | Tags | undo | M | draft |
-| LE-045 | Scheduled dead-link check for bookmarks | Bookmarks | recurring | M | draft |
-| LE-056 | Priority for new bookmarks over bulk background jobs | Archiving and assets | scale | M | draft |
+| LE-001 | Search filter for bookmarks with missing or failed snapshots | Archiving and assets | search | low | approved |
+| LE-002 | Failure reason for HTML, PDF and Internet Archive snapshots | Archiving and assets | exceptions | low | approved |
+| LE-003 | Save existing and imported bookmarks to the Internet Archive | Archiving and assets | bulk | low | draft |
+| LE-009 | Dead-link handling in Refresh from website | Bookmarks | exceptions | low | approved |
+| LE-010 | Bulk edit on small screens | Bookmarks | mobile | low | draft |
+| LE-015 | Per-bookmark error report after import | Import, export and API | import-export | low | approved |
+| LE-016 | Map browser bookmark folders to tags on import | Import, export and API | import-export | low | draft |
+| LE-018 | Export the current search, tag or bundle | Import, export and API | import-export | low | draft |
+| LE-021 | Bulk bookmark actions in the REST API | Import, export and API | api | low | approved |
+| LE-022 | API endpoints for snapshot, metadata refresh and profile settings | Import, export and API | api | low | approved |
+| LE-024 | Read-only API tokens and last-used dates | Import, export and API | api | low | draft |
+| LE-028 | Bundle-filtered feeds that work in feed readers | Sharing and feeds | api | low | approved |
+| LE-029 | Shared feeds that surface newly shared older bookmarks | Sharing and feeds | notifications | low | approved |
+| LE-037 | Update bundles and auto-tag rules on tag rename, merge or delete | Tags | lifecycle | low | approved |
+| LE-038 | Bulk delete and "delete all unused" for tags in the UI | Tags | bulk | low | approved |
+| LE-040 | Tag rename, merge, counts and auto-tag rules in the REST API | Tags | api | low | approved |
+| LE-041 | Apply auto-tagging rules to existing and imported bookmarks | Tags | presets | low | draft |
+| LE-052 | Show when background tasks are disabled on the instance | Platform | surface | low | approved |
+| LE-057 | Field and state operators in the search syntax | Search and bundles | search | low | draft |
+| LE-017 | Run large imports as a background job | Import, export and API | scale | medium | draft |
+| LE-019 | Complete self-service export of a user's data | Import, export and API | import-export | medium | draft |
+| LE-023 | Detect deleted bookmarks when syncing via the API | Import, export and API | api | medium | draft |
+| LE-036 | Faithful "Create bundle from search" for boolean queries | Search and bundles | search | medium | draft |
+| LE-039 | Undo for tag merge and tag delete | Tags | undo | medium | draft |
+| LE-045 | Scheduled dead-link check for bookmarks | Bookmarks | recurring | medium | draft |
+| LE-056 | Priority for new bookmarks over bulk background jobs | Archiving and assets | scale | medium | draft |
 
 ### Low (29)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-005 | Clean up old snapshots and see archive storage use | Archiving and assets | lifecycle | S | draft |
-| LE-006 | Progress of queued snapshot and favicon jobs for regular users | Archiving and assets | surface | S | draft |
-| LE-007 | Consistent bulk refresh for favicons and preview images | Archiving and assets | bulk | S | draft |
-| LE-011 | Keyboard shortcuts for actions on the focused bookmark | Bookmarks | keyboard | S | draft |
-| LE-012 | Show modified date on bookmarks | Bookmarks | surface | S | draft |
-| LE-026 | Update API docs for tokens and the shared endpoint | Import, export and API | api | S | draft |
-| LE-030 | Save a shared bookmark to my own collection | Sharing and feeds | adjacent | S | draft |
-| LE-031 | Feed URL for the current search, bundle or shared view | Sharing and feeds | adjacent | S | draft |
-| LE-033 | Self-serve username, email and account deletion | Settings and administration | self-serve | S | draft |
-| LE-034 | Instance defaults for new users' profile settings | Settings and administration | customization | S | draft |
-| LE-035 | Revisit dismissed release and migration notices | Settings and administration | surface | S | draft |
-| LE-042 | Date range filter for bookmark search | Search and bundles | search | S | draft |
-| LE-043 | Touch and keyboard reordering for bundles (unverified) | Search and bundles | mobile | S | draft |
-| LE-048 | Open all bookmarks in the current view or selection | Bookmarks | bulk | S | draft |
-| LE-053 | Bookmark counts for searches, filters and bundles | Bookmarks | surface | S | draft |
-| LE-054 | Account identity and sign-in details in Settings | Settings and administration | surface | S | draft |
-| LE-055 | Show the instance's upload size limit before uploading (unverified) | Platform | surface | S | draft |
-| LE-013 | Add several URLs at once | Bookmarks | bulk | M | draft |
-| LE-020 | Import from other services' native formats | Import, export and API | import-export | M | draft |
-| LE-032 | Per-bookmark choice between instance-only and public sharing | Sharing and feeds | team | M | draft |
-| LE-044 | Hand over a departing user's bookmarks | Settings and administration | team | M | draft |
-| LE-046 | Reminders or digest for read-later bookmarks | Bookmarks | notifications | M | draft |
-| LE-047 | Auto-add bookmarks from subscribed web feeds | Import, export and API | recurring | M | draft |
-| LE-049 | Tag suggestions when saving a bookmark | Bookmarks | adjacent | M | draft |
-| LE-051 | Start-page or tile layout for a bundle of bookmarks | Bookmarks | customization | M | draft |
-| LE-058 | Auto-tagging rules beyond URL-to-tag | Tags | presets | M | draft |
-| LE-004 | Full-text search inside archived snapshots | Archiving and assets | search | L | draft |
-| LE-025 | Webhooks for bookmark events | Import, export and API | api | L | draft |
-| LE-050 | Archive video and media files for bookmarks | Archiving and assets | adjacent | L | draft |
+| LE-005 | Clean up old snapshots and see archive storage use | Archiving and assets | lifecycle | low | draft |
+| LE-006 | Progress of queued snapshot and favicon jobs for regular users | Archiving and assets | surface | low | draft |
+| LE-007 | Consistent bulk refresh for favicons and preview images | Archiving and assets | bulk | low | draft |
+| LE-011 | Keyboard shortcuts for actions on the focused bookmark | Bookmarks | keyboard | low | draft |
+| LE-012 | Show modified date on bookmarks | Bookmarks | surface | low | draft |
+| LE-026 | Update API docs for tokens and the shared endpoint | Import, export and API | api | low | draft |
+| LE-030 | Save a shared bookmark to my own collection | Sharing and feeds | adjacent | low | draft |
+| LE-031 | Feed URL for the current search, bundle or shared view | Sharing and feeds | adjacent | low | draft |
+| LE-033 | Self-serve username, email and account deletion | Settings and administration | self-serve | low | draft |
+| LE-034 | Instance defaults for new users' profile settings | Settings and administration | customization | low | draft |
+| LE-035 | Revisit dismissed release and migration notices | Settings and administration | surface | low | draft |
+| LE-042 | Date range filter for bookmark search | Search and bundles | search | low | draft |
+| LE-043 | Touch and keyboard reordering for bundles (unverified) | Search and bundles | mobile | low | draft |
+| LE-048 | Open all bookmarks in the current view or selection | Bookmarks | bulk | low | draft |
+| LE-053 | Bookmark counts for searches, filters and bundles | Bookmarks | surface | low | draft |
+| LE-054 | Account identity and sign-in details in Settings | Settings and administration | surface | low | draft |
+| LE-055 | Show the instance's upload size limit before uploading (unverified) | Platform | surface | low | draft |
+| LE-013 | Add several URLs at once | Bookmarks | bulk | medium | draft |
+| LE-020 | Import from other services' native formats | Import, export and API | import-export | medium | draft |
+| LE-032 | Per-bookmark choice between instance-only and public sharing | Sharing and feeds | team | medium | draft |
+| LE-044 | Hand over a departing user's bookmarks | Settings and administration | team | medium | draft |
+| LE-046 | Reminders or digest for read-later bookmarks | Bookmarks | notifications | medium | draft |
+| LE-047 | Auto-add bookmarks from subscribed web feeds | Import, export and API | recurring | medium | draft |
+| LE-049 | Tag suggestions when saving a bookmark | Bookmarks | adjacent | medium | draft |
+| LE-051 | Start-page or tile layout for a bundle of bookmarks | Bookmarks | customization | medium | draft |
+| LE-058 | Auto-tagging rules beyond URL-to-tag | Tags | presets | medium | draft |
+| LE-004 | Full-text search inside archived snapshots | Archiving and assets | search | high | draft |
+| LE-025 | Webhooks for bookmark events | Import, export and API | api | high | draft |
+| LE-050 | Archive video and media files for bookmarks | Archiving and assets | adjacent | high | draft |
 
 ## Findings by workaround
 
@@ -140,129 +140,129 @@ What users reach for today instead. Each is demand that already exists.
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-047 | Auto-add bookmarks from subscribed web feeds | Import, export and API | recurring | M | draft |
-| LE-025 | Webhooks for bookmark events | Import, export and API | api | L | draft |
+| LE-047 | Auto-add bookmarks from subscribed web feeds | Import, export and API | recurring | medium | draft |
+| LE-025 | Webhooks for bookmark events | Import, export and API | api | high | draft |
 
 ### Copy-paste between records or tools (2)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-030 | Save a shared bookmark to my own collection | Sharing and feeds | adjacent | S | draft |
-| LE-031 | Feed URL for the current search, bundle or shared view | Sharing and feeds | adjacent | S | draft |
+| LE-030 | Save a shared bookmark to my own collection | Sharing and feeds | adjacent | low | draft |
+| LE-031 | Feed URL for the current search, bundle or shared view | Sharing and feeds | adjacent | low | draft |
 
 ### External docs (Notion, Google Docs, Word) (1)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-035 | Revisit dismissed release and migration notices | Settings and administration | surface | S | draft |
+| LE-035 | Revisit dismissed release and migration notices | Settings and administration | surface | low | draft |
 
 ### Email and chat threads (1)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-029 | Shared feeds that surface newly shared older bookmarks | Sharing and feeds | notifications | S | approved |
+| LE-029 | Shared feeds that surface newly shared older bookmarks | Sharing and feeds | notifications | low | approved |
 
 ### Shared logins or duplicate accounts (2)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-032 | Per-bookmark choice between instance-only and public sharing | Sharing and feeds | team | M | draft |
-| LE-044 | Hand over a departing user's bookmarks | Settings and administration | team | M | draft |
+| LE-032 | Per-bookmark choice between instance-only and public sharing | Sharing and feeds | team | medium | draft |
+| LE-044 | Hand over a departing user's bookmarks | Settings and administration | team | medium | draft |
 
 ### Browser extensions and bookmarklets (2)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-011 | Keyboard shortcuts for actions on the focused bookmark | Bookmarks | keyboard | S | draft |
-| LE-048 | Open all bookmarks in the current view or selection | Bookmarks | bulk | S | draft |
+| LE-011 | Keyboard shortcuts for actions on the focused bookmark | Bookmarks | keyboard | low | draft |
+| LE-048 | Open all bookmarks in the current view or selection | Bookmarks | bulk | low | draft |
 
 ### Support tickets (3)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-015 | Per-bookmark error report after import | Import, export and API | import-export | S | approved |
-| LE-017 | Run large imports as a background job | Import, export and API | scale | M | draft |
-| LE-033 | Self-serve username, email and account deletion | Settings and administration | self-serve | S | draft |
+| LE-015 | Per-bookmark error report after import | Import, export and API | import-export | low | approved |
+| LE-017 | Run large imports as a background job | Import, export and API | scale | medium | draft |
+| LE-033 | Self-serve username, email and account deletion | Settings and administration | self-serve | low | draft |
 
 ### Re-entering or rebuilding from scratch (2)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-028 | Bundle-filtered feeds that work in feed readers | Sharing and feeds | api | S | approved |
-| LE-034 | Instance defaults for new users' profile settings | Settings and administration | customization | S | draft |
+| LE-028 | Bundle-filtered feeds that work in feed readers | Sharing and feeds | api | low | approved |
+| LE-034 | Instance defaults for new users' profile settings | Settings and administration | customization | low | draft |
 
 ### Custom scripts and scheduled jobs (17)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-001 | Search filter for bookmarks with missing or failed snapshots | Archiving and assets | search | S | approved |
-| LE-009 | Dead-link handling in Refresh from website | Bookmarks | exceptions | S | approved |
-| LE-016 | Map browser bookmark folders to tags on import | Import, export and API | import-export | S | draft |
-| LE-018 | Export the current search, tag or bundle | Import, export and API | import-export | S | draft |
-| LE-021 | Bulk bookmark actions in the REST API | Import, export and API | api | S | approved |
-| LE-040 | Tag rename, merge, counts and auto-tag rules in the REST API | Tags | api | S | approved |
-| LE-057 | Field and state operators in the search syntax | Search and bundles | search | S | draft |
-| LE-019 | Complete self-service export of a user's data | Import, export and API | import-export | M | draft |
-| LE-023 | Detect deleted bookmarks when syncing via the API | Import, export and API | api | M | draft |
-| LE-045 | Scheduled dead-link check for bookmarks | Bookmarks | recurring | M | draft |
-| LE-013 | Add several URLs at once | Bookmarks | bulk | M | draft |
-| LE-020 | Import from other services' native formats | Import, export and API | import-export | M | draft |
-| LE-046 | Reminders or digest for read-later bookmarks | Bookmarks | notifications | M | draft |
-| LE-049 | Tag suggestions when saving a bookmark | Bookmarks | adjacent | M | draft |
-| LE-058 | Auto-tagging rules beyond URL-to-tag | Tags | presets | M | draft |
-| LE-004 | Full-text search inside archived snapshots | Archiving and assets | search | L | draft |
-| LE-050 | Archive video and media files for bookmarks | Archiving and assets | adjacent | L | draft |
+| LE-001 | Search filter for bookmarks with missing or failed snapshots | Archiving and assets | search | low | approved |
+| LE-009 | Dead-link handling in Refresh from website | Bookmarks | exceptions | low | approved |
+| LE-016 | Map browser bookmark folders to tags on import | Import, export and API | import-export | low | draft |
+| LE-018 | Export the current search, tag or bundle | Import, export and API | import-export | low | draft |
+| LE-021 | Bulk bookmark actions in the REST API | Import, export and API | api | low | approved |
+| LE-040 | Tag rename, merge, counts and auto-tag rules in the REST API | Tags | api | low | approved |
+| LE-057 | Field and state operators in the search syntax | Search and bundles | search | low | draft |
+| LE-019 | Complete self-service export of a user's data | Import, export and API | import-export | medium | draft |
+| LE-023 | Detect deleted bookmarks when syncing via the API | Import, export and API | api | medium | draft |
+| LE-045 | Scheduled dead-link check for bookmarks | Bookmarks | recurring | medium | draft |
+| LE-013 | Add several URLs at once | Bookmarks | bulk | medium | draft |
+| LE-020 | Import from other services' native formats | Import, export and API | import-export | medium | draft |
+| LE-046 | Reminders or digest for read-later bookmarks | Bookmarks | notifications | medium | draft |
+| LE-049 | Tag suggestions when saving a bookmark | Bookmarks | adjacent | medium | draft |
+| LE-058 | Auto-tagging rules beyond URL-to-tag | Tags | presets | medium | draft |
+| LE-004 | Full-text search inside archived snapshots | Archiving and assets | search | high | draft |
+| LE-050 | Archive video and media files for bookmarks | Archiving and assets | adjacent | high | draft |
 
 ### Admin panel, server shell or logs (4)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-002 | Failure reason for HTML, PDF and Internet Archive snapshots | Archiving and assets | exceptions | S | approved |
-| LE-038 | Bulk delete and "delete all unused" for tags in the UI | Tags | bulk | S | approved |
-| LE-052 | Show when background tasks are disabled on the instance | Platform | surface | S | approved |
-| LE-006 | Progress of queued snapshot and favicon jobs for regular users | Archiving and assets | surface | S | draft |
+| LE-002 | Failure reason for HTML, PDF and Internet Archive snapshots | Archiving and assets | exceptions | low | approved |
+| LE-038 | Bulk delete and "delete all unused" for tags in the UI | Tags | bulk | low | approved |
+| LE-052 | Show when background tasks are disabled on the instance | Platform | surface | low | approved |
+| LE-006 | Progress of queued snapshot and favicon jobs for regular users | Archiving and assets | surface | low | draft |
 
 ### Restoring a backup (3)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-008 | Trash and restore for deleted bookmarks | Bookmarks | undo | M | approved |
-| LE-014 | Preview and undo for bookmark imports | Import, export and API | undo | M | approved |
-| LE-039 | Undo for tag merge and tag delete | Tags | undo | M | draft |
+| LE-008 | Trash and restore for deleted bookmarks | Bookmarks | undo | medium | approved |
+| LE-014 | Preview and undo for bookmark imports | Import, export and API | undo | medium | approved |
+| LE-039 | Undo for tag merge and tag delete | Tags | undo | medium | draft |
 
 ### Repeating the step by hand, one record at a time (8)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-003 | Save existing and imported bookmarks to the Internet Archive | Archiving and assets | bulk | S | draft |
-| LE-037 | Update bundles and auto-tag rules on tag rename, merge or delete | Tags | lifecycle | S | approved |
-| LE-041 | Apply auto-tagging rules to existing and imported bookmarks | Tags | presets | S | draft |
-| LE-036 | Faithful "Create bundle from search" for boolean queries | Search and bundles | search | M | draft |
-| LE-056 | Priority for new bookmarks over bulk background jobs | Archiving and assets | scale | M | draft |
-| LE-005 | Clean up old snapshots and see archive storage use | Archiving and assets | lifecycle | S | draft |
-| LE-007 | Consistent bulk refresh for favicons and preview images | Archiving and assets | bulk | S | draft |
-| LE-042 | Date range filter for bookmark search | Search and bundles | search | S | draft |
+| LE-003 | Save existing and imported bookmarks to the Internet Archive | Archiving and assets | bulk | low | draft |
+| LE-037 | Update bundles and auto-tag rules on tag rename, merge or delete | Tags | lifecycle | low | approved |
+| LE-041 | Apply auto-tagging rules to existing and imported bookmarks | Tags | presets | low | draft |
+| LE-036 | Faithful "Create bundle from search" for boolean queries | Search and bundles | search | medium | draft |
+| LE-056 | Priority for new bookmarks over bulk background jobs | Archiving and assets | scale | medium | draft |
+| LE-005 | Clean up old snapshots and see archive storage use | Archiving and assets | lifecycle | low | draft |
+| LE-007 | Consistent bulk refresh for favicons and preview images | Archiving and assets | bulk | low | draft |
+| LE-042 | Date range filter for bookmark search | Search and bundles | search | low | draft |
 
 ### Switching device, screen size or interface (3)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-010 | Bulk edit on small screens | Bookmarks | mobile | S | draft |
-| LE-022 | API endpoints for snapshot, metadata refresh and profile settings | Import, export and API | api | S | approved |
-| LE-043 | Touch and keyboard reordering for bundles (unverified) | Search and bundles | mobile | S | draft |
+| LE-010 | Bulk edit on small screens | Bookmarks | mobile | low | draft |
+| LE-022 | API endpoints for snapshot, metadata refresh and profile settings | Import, export and API | api | low | approved |
+| LE-043 | Touch and keyboard reordering for bundles (unverified) | Search and bundles | mobile | low | draft |
 
 ### A separate third-party app or service (1)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-051 | Start-page or tile layout for a bundle of bookmarks | Bookmarks | customization | M | draft |
+| LE-051 | Start-page or tile layout for a bundle of bookmarks | Bookmarks | customization | medium | draft |
 
 ### Other (2)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-024 | Read-only API tokens and last-used dates | Import, export and API | api | S | draft |
-| LE-053 | Bookmark counts for searches, filters and bundles | Bookmarks | surface | S | draft |
+| LE-024 | Read-only API tokens and last-used dates | Import, export and API | api | low | draft |
+| LE-053 | Bookmark counts for searches, filters and bundles | Bookmarks | surface | low | draft |
 
 ## Power user findings by category
 
@@ -270,84 +270,84 @@ What users reach for today instead. Each is demand that already exists.
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-011 | Keyboard shortcuts for actions on the focused bookmark | Bookmarks | keyboard | S | draft |
+| LE-011 | Keyboard shortcuts for actions on the focused bookmark | Bookmarks | keyboard | low | draft |
 
 ### Bulk operations and scale (10)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-008 | Trash and restore for deleted bookmarks | Bookmarks | undo | M | approved |
-| LE-003 | Save existing and imported bookmarks to the Internet Archive | Archiving and assets | bulk | S | draft |
-| LE-009 | Dead-link handling in Refresh from website | Bookmarks | exceptions | S | approved |
-| LE-010 | Bulk edit on small screens | Bookmarks | mobile | S | draft |
-| LE-038 | Bulk delete and "delete all unused" for tags in the UI | Tags | bulk | S | approved |
-| LE-039 | Undo for tag merge and tag delete | Tags | undo | M | draft |
-| LE-005 | Clean up old snapshots and see archive storage use | Archiving and assets | lifecycle | S | draft |
-| LE-006 | Progress of queued snapshot and favicon jobs for regular users | Archiving and assets | surface | S | draft |
-| LE-007 | Consistent bulk refresh for favicons and preview images | Archiving and assets | bulk | S | draft |
-| LE-013 | Add several URLs at once | Bookmarks | bulk | M | draft |
+| LE-008 | Trash and restore for deleted bookmarks | Bookmarks | undo | medium | approved |
+| LE-003 | Save existing and imported bookmarks to the Internet Archive | Archiving and assets | bulk | low | draft |
+| LE-009 | Dead-link handling in Refresh from website | Bookmarks | exceptions | low | approved |
+| LE-010 | Bulk edit on small screens | Bookmarks | mobile | low | draft |
+| LE-038 | Bulk delete and "delete all unused" for tags in the UI | Tags | bulk | low | approved |
+| LE-039 | Undo for tag merge and tag delete | Tags | undo | medium | draft |
+| LE-005 | Clean up old snapshots and see archive storage use | Archiving and assets | lifecycle | low | draft |
+| LE-006 | Progress of queued snapshot and favicon jobs for regular users | Archiving and assets | surface | low | draft |
+| LE-007 | Consistent bulk refresh for favicons and preview images | Archiving and assets | bulk | low | draft |
+| LE-013 | Add several URLs at once | Bookmarks | bulk | medium | draft |
 
 ### Customization and configuration (3)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-037 | Update bundles and auto-tag rules on tag rename, merge or delete | Tags | lifecycle | S | approved |
-| LE-041 | Apply auto-tagging rules to existing and imported bookmarks | Tags | presets | S | draft |
-| LE-058 | Auto-tagging rules beyond URL-to-tag | Tags | presets | M | draft |
+| LE-037 | Update bundles and auto-tag rules on tag rename, merge or delete | Tags | lifecycle | low | approved |
+| LE-041 | Apply auto-tagging rules to existing and imported bookmarks | Tags | presets | low | draft |
+| LE-058 | Auto-tagging rules beyond URL-to-tag | Tags | presets | medium | draft |
 
 ### API and programmatic access (7)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-021 | Bulk bookmark actions in the REST API | Import, export and API | api | S | approved |
-| LE-022 | API endpoints for snapshot, metadata refresh and profile settings | Import, export and API | api | S | approved |
-| LE-024 | Read-only API tokens and last-used dates | Import, export and API | api | S | draft |
-| LE-040 | Tag rename, merge, counts and auto-tag rules in the REST API | Tags | api | S | approved |
-| LE-023 | Detect deleted bookmarks when syncing via the API | Import, export and API | api | M | draft |
-| LE-026 | Update API docs for tokens and the shared endpoint | Import, export and API | api | S | draft |
-| LE-025 | Webhooks for bookmark events | Import, export and API | api | L | draft |
+| LE-021 | Bulk bookmark actions in the REST API | Import, export and API | api | low | approved |
+| LE-022 | API endpoints for snapshot, metadata refresh and profile settings | Import, export and API | api | low | approved |
+| LE-024 | Read-only API tokens and last-used dates | Import, export and API | api | low | draft |
+| LE-040 | Tag rename, merge, counts and auto-tag rules in the REST API | Tags | api | low | approved |
+| LE-023 | Detect deleted bookmarks when syncing via the API | Import, export and API | api | medium | draft |
+| LE-026 | Update API docs for tokens and the shared endpoint | Import, export and API | api | low | draft |
+| LE-025 | Webhooks for bookmark events | Import, export and API | api | high | draft |
 
 ### Import, export and data portability (5)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-014 | Preview and undo for bookmark imports | Import, export and API | undo | M | approved |
-| LE-015 | Per-bookmark error report after import | Import, export and API | import-export | S | approved |
-| LE-016 | Map browser bookmark folders to tags on import | Import, export and API | import-export | S | draft |
-| LE-018 | Export the current search, tag or bundle | Import, export and API | import-export | S | draft |
-| LE-019 | Complete self-service export of a user's data | Import, export and API | import-export | M | draft |
+| LE-014 | Preview and undo for bookmark imports | Import, export and API | undo | medium | approved |
+| LE-015 | Per-bookmark error report after import | Import, export and API | import-export | low | approved |
+| LE-016 | Map browser bookmark folders to tags on import | Import, export and API | import-export | low | draft |
+| LE-018 | Export the current search, tag or bundle | Import, export and API | import-export | low | draft |
+| LE-019 | Complete self-service export of a user's data | Import, export and API | import-export | medium | draft |
 
 ### Notification and alert control (3)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-028 | Bundle-filtered feeds that work in feed readers | Sharing and feeds | api | S | approved |
-| LE-029 | Shared feeds that surface newly shared older bookmarks | Sharing and feeds | notifications | S | approved |
-| LE-031 | Feed URL for the current search, bundle or shared view | Sharing and feeds | adjacent | S | draft |
+| LE-028 | Bundle-filtered feeds that work in feed readers | Sharing and feeds | api | low | approved |
+| LE-029 | Shared feeds that surface newly shared older bookmarks | Sharing and feeds | notifications | low | approved |
+| LE-031 | Feed URL for the current search, bundle or shared view | Sharing and feeds | adjacent | low | draft |
 
 ### Advanced search and filtering (5)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-001 | Search filter for bookmarks with missing or failed snapshots | Archiving and assets | search | S | approved |
-| LE-057 | Field and state operators in the search syntax | Search and bundles | search | S | draft |
-| LE-036 | Faithful "Create bundle from search" for boolean queries | Search and bundles | search | M | draft |
-| LE-042 | Date range filter for bookmark search | Search and bundles | search | S | draft |
-| LE-004 | Full-text search inside archived snapshots | Archiving and assets | search | L | draft |
+| LE-001 | Search filter for bookmarks with missing or failed snapshots | Archiving and assets | search | low | approved |
+| LE-057 | Field and state operators in the search syntax | Search and bundles | search | low | draft |
+| LE-036 | Faithful "Create bundle from search" for boolean queries | Search and bundles | search | medium | draft |
+| LE-042 | Date range filter for bookmark search | Search and bundles | search | low | draft |
+| LE-004 | Full-text search inside archived snapshots | Archiving and assets | search | high | draft |
 
 ### Collaboration at power user scale (2)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-034 | Instance defaults for new users' profile settings | Settings and administration | customization | S | draft |
-| LE-032 | Per-bookmark choice between instance-only and public sharing | Sharing and feeds | team | M | draft |
+| LE-034 | Instance defaults for new users' profile settings | Settings and administration | customization | low | draft |
+| LE-032 | Per-bookmark choice between instance-only and public sharing | Sharing and feeds | team | medium | draft |
 
 ### Performance at power user volume (2)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-017 | Run large imports as a background job | Import, export and API | scale | M | draft |
-| LE-056 | Priority for new bookmarks over bulk background jobs | Archiving and assets | scale | M | draft |
+| LE-017 | Run large imports as a background job | Import, export and API | scale | medium | draft |
+| LE-056 | Priority for new bookmarks over bulk background jobs | Archiving and assets | scale | medium | draft |
 
 Readiness profile and capability inventory: `POWER.md`.
 
@@ -357,51 +357,51 @@ Readiness profile and capability inventory: `POWER.md`.
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-012 | Show modified date on bookmarks | Bookmarks | surface | S | draft |
+| LE-012 | Show modified date on bookmarks | Bookmarks | surface | low | draft |
 
 ### System state and health (2)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-006 | Progress of queued snapshot and favicon jobs for regular users | Archiving and assets | surface | S | draft |
-| LE-055 | Show the instance's upload size limit before uploading (unverified) | Platform | surface | S | draft |
+| LE-006 | Progress of queued snapshot and favicon jobs for regular users | Archiving and assets | surface | low | draft |
+| LE-055 | Show the instance's upload size limit before uploading (unverified) | Platform | surface | low | draft |
 
 ### User account and profile data (1)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-054 | Account identity and sign-in details in Settings | Settings and administration | surface | S | draft |
+| LE-054 | Account identity and sign-in details in Settings | Settings and administration | surface | low | draft |
 
 ### Configuration and settings (1)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-052 | Show when background tasks are disabled on the instance | Platform | surface | S | approved |
+| LE-052 | Show when background tasks are disabled on the instance | Platform | surface | low | approved |
 
 ### Relationship and association data (1)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-053 | Bookmark counts for searches, filters and bundles | Bookmarks | surface | S | draft |
+| LE-053 | Bookmark counts for searches, filters and bundles | Bookmarks | surface | low | draft |
 
 ### Error and validation state (2)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-002 | Failure reason for HTML, PDF and Internet Archive snapshots | Archiving and assets | exceptions | S | approved |
-| LE-015 | Per-bookmark error report after import | Import, export and API | import-export | S | approved |
+| LE-002 | Failure reason for HTML, PDF and Internet Archive snapshots | Archiving and assets | exceptions | low | approved |
+| LE-015 | Per-bookmark error report after import | Import, export and API | import-export | low | approved |
 
 ### Notifications and communication state (1)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-035 | Revisit dismissed release and migration notices | Settings and administration | surface | S | draft |
+| LE-035 | Revisit dismissed release and migration notices | Settings and administration | surface | low | draft |
 
 ### Performance and usage data (1)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-005 | Clean up old snapshots and see archive storage use | Archiving and assets | lifecycle | S | draft |
+| LE-005 | Clean up old snapshots and see archive storage use | Archiving and assets | lifecycle | low | draft |
 
 Surface gap profile and backend data inventory: `SURFACE.md`.
 
@@ -411,20 +411,20 @@ Surface gap profile and backend data inventory: `SURFACE.md`.
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-030 | Save a shared bookmark to my own collection | Sharing and feeds | adjacent | S | draft |
-| LE-032 | Per-bookmark choice between instance-only and public sharing | Sharing and feeds | team | M | draft |
+| LE-030 | Save a shared bookmark to my own collection | Sharing and feeds | adjacent | low | draft |
+| LE-032 | Per-bookmark choice between instance-only and public sharing | Sharing and feeds | team | medium | draft |
 
 ### Assignment, ownership and delegation (1)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-044 | Hand over a departing user's bookmarks | Settings and administration | team | M | draft |
+| LE-044 | Hand over a departing user's bookmarks | Settings and administration | team | medium | draft |
 
 ### Activity and catch-up visibility (1)
 
 | ID | Title | Feature | Lens | Effort | Status |
 |---|---|---|---|---|---|
-| LE-029 | Shared feeds that surface newly shared older bookmarks | Sharing and feeds | notifications | S | approved |
+| LE-029 | Shared feeds that surface newly shared older bookmarks | Sharing and feeds | notifications | low | approved |
 
 Collaboration boundary map: `COLLAB.md`.
 
@@ -460,7 +460,7 @@ Approve with `/loose-ends approve LE-001,LE-004` (or `all`, or `drafts:high`); d
 Title: Save existing and imported bookmarks to the Internet Archive
 Priority: normal
 Tracker: Feature
-Severity: Medium · Effort: S · Lens: bulk · Feature: Archiving and assets · Status: draft
+Severity: Medium · Effort: low · Lens: bulk · Feature: Archiving and assets · Status: draft
 Root cause: tech-debt · Change: ui, computation · Power user: Bulk operations and scale
 
 #### Current behavior
@@ -501,7 +501,7 @@ Other readings: The integration may be deliberately de-emphasised now that local
 Title: Bulk edit on small screens
 Priority: normal
 Tracker: Feature
-Severity: Medium · Effort: S · Lens: mobile · Feature: Bookmarks · Status: draft
+Severity: Medium · Effort: low · Lens: mobile · Feature: Bookmarks · Status: draft
 Root cause: intentional-scope · Change: ui · Power user: Bulk operations and scale
 
 #### Current behavior
@@ -539,7 +539,7 @@ templates/bookmarks/bookmark_page.html, styles/bookmark-page.css bulk-edit rules
 Title: Map browser bookmark folders to tags on import
 Priority: normal
 Tracker: Feature
-Severity: Medium · Effort: S · Lens: import-export · Feature: Import, export and API · Status: draft
+Severity: Medium · Effort: low · Lens: import-export · Feature: Import, export and API · Status: draft
 Root cause: never-considered · Change: computation, ui · Power user: Import, export and data portability
 
 #### Current behavior
@@ -577,7 +577,7 @@ bookmarks/services/parser.py, bookmarks/services/importer.py (ImportOptions), se
 Title: Export the current search, tag or bundle
 Priority: normal
 Tracker: Feature
-Severity: Medium · Effort: S · Lens: import-export · Feature: Import, export and API · Status: draft
+Severity: Medium · Effort: low · Lens: import-export · Feature: Import, export and API · Status: draft
 Root cause: never-considered · Change: ui · Power user: Import, export and data portability
 
 #### Current behavior
@@ -613,7 +613,7 @@ bookmarks/views/settings.py (or a new export action), bookmark list bulk-action 
 Title: Read-only API tokens and last-used dates
 Priority: normal
 Tracker: Feature
-Severity: Medium · Effort: S · Lens: api · Feature: Import, export and API · Status: draft
+Severity: Medium · Effort: low · Lens: api · Feature: Import, export and API · Status: draft
 Root cause: never-considered · Change: permissions, ui · Power user: API and programmatic access
 
 #### Current behavior
@@ -657,7 +657,7 @@ bookmarks/models.py (migration), bookmarks/api/auth.py, a DRF permission, settin
 Title: Apply auto-tagging rules to existing and imported bookmarks
 Priority: normal
 Tracker: Feature
-Severity: Medium · Effort: S · Lens: presets · Feature: Tags · Status: draft
+Severity: Medium · Effort: low · Lens: presets · Feature: Tags · Status: draft
 Root cause: never-considered · Change: computation, ui · Power user: Customization and configuration
 
 #### Current behavior
@@ -696,7 +696,7 @@ bookmarks/services/auto_tagging.py, services/bookmarks.py, services/importer.py,
 Title: Field and state operators in the search syntax
 Priority: normal
 Tracker: Feature
-Severity: Medium · Effort: S · Lens: search · Feature: Search and bundles · Status: draft
+Severity: Medium · Effort: low · Lens: search · Feature: Search and bundles · Status: draft
 Root cause: never-considered · Change: computation, ui · Power user: Advanced search and filtering
 
 #### Current behavior
@@ -746,7 +746,7 @@ Other readings: linkding aims to stay minimal and the filter drawer covers share
 Title: Run large imports as a background job
 Priority: normal
 Tracker: Feature
-Severity: Medium · Effort: M · Lens: scale · Feature: Import, export and API · Status: draft
+Severity: Medium · Effort: medium · Lens: scale · Feature: Import, export and API · Status: draft
 Root cause: tech-debt · Change: architecture, ui · Power user: Performance at power user volume
 
 #### Current behavior
@@ -784,7 +784,7 @@ bookmarks/views/settings.py, bookmarks/services/importer.py, bookmarks/services/
 Title: Complete self-service export of a user's data
 Priority: normal
 Tracker: Feature
-Severity: Medium · Effort: M · Lens: import-export · Feature: Import, export and API · Status: draft
+Severity: Medium · Effort: medium · Lens: import-export · Feature: Import, export and API · Status: draft
 Root cause: admin-only · Change: ui, computation · Power user: Import, export and data portability
 
 #### Current behavior
@@ -833,7 +833,7 @@ bookmarks/services/exporter.py, bookmarks/views/settings.py, management/commands
 Title: Detect deleted bookmarks when syncing via the API
 Priority: normal
 Tracker: Feature
-Severity: Medium · Effort: M · Lens: api · Feature: Import, export and API · Status: draft
+Severity: Medium · Effort: medium · Lens: api · Feature: Import, export and API · Status: draft
 Root cause: complexity-underestimated · Change: api, architecture · Power user: API and programmatic access
 
 #### Current behavior
@@ -872,7 +872,7 @@ bookmarks/models.py (new table, migration), services/bookmarks.py delete paths (
 Title: Faithful "Create bundle from search" for boolean queries
 Priority: normal
 Tracker: Bug
-Severity: Medium · Effort: M · Lens: search · Feature: Search and bundles · Status: draft
+Severity: Medium · Effort: medium · Lens: search · Feature: Search and bundles · Status: draft
 Root cause: complexity-underestimated · Change: ui, computation · Power user: Advanced search and filtering
 
 #### Current behavior
@@ -921,7 +921,7 @@ bookmarks/views/bundles.py (_handle_edit), bookmarks/queries.py (_filter_bundle,
 Title: Undo for tag merge and tag delete
 Priority: normal
 Tracker: Feature
-Severity: Medium · Effort: M · Lens: undo · Feature: Tags · Status: draft
+Severity: Medium · Effort: medium · Lens: undo · Feature: Tags · Status: draft
 Root cause: never-considered · Change: ui, computation · Power user: Bulk operations and scale
 
 #### Current behavior
@@ -964,7 +964,7 @@ bookmarks/views/tags.py, templates/tags/merge.html, possibly a toast/undo mechan
 Title: Scheduled dead-link check for bookmarks
 Priority: normal
 Tracker: Feature
-Severity: Medium · Effort: M · Lens: recurring · Feature: Bookmarks · Status: draft
+Severity: Medium · Effort: medium · Lens: recurring · Feature: Bookmarks · Status: draft
 Root cause: never-considered · Change: computation, ui
 
 #### Current behavior
@@ -1005,7 +1005,7 @@ Other readings: Recurring is de-emphasised in CONTEXT.md, but two independently 
 Title: Priority for new bookmarks over bulk background jobs
 Priority: normal
 Tracker: Feature
-Severity: Medium · Effort: M · Lens: scale · Feature: Archiving and assets · Status: draft
+Severity: Medium · Effort: medium · Lens: scale · Feature: Archiving and assets · Status: draft
 Root cause: complexity-underestimated · Change: computation, ui · Power user: Performance at power user volume
 
 #### Current behavior
@@ -1054,7 +1054,7 @@ Other readings: The sequential snapshot processing is deliberate (single-file ca
 Title: Clean up old snapshots and see archive storage use
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: S · Lens: lifecycle · Feature: Archiving and assets · Status: draft
+Severity: Low · Effort: low · Lens: lifecycle · Feature: Archiving and assets · Status: draft
 Root cause: never-considered · Change: ui, computation · UI surface: Performance and usage data · Power user: Bulk operations and scale
 
 #### Current behavior
@@ -1098,7 +1098,7 @@ Bulk edit bar and service, settings page (storage summary); regular users; web. 
 Title: Progress of queued snapshot and favicon jobs for regular users
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: S · Lens: surface · Feature: Archiving and assets · Status: draft
+Severity: Low · Effort: low · Lens: surface · Feature: Archiving and assets · Status: draft
 Root cause: admin-only · Change: ui, computation · UI surface: System state and health · Power user: Bulk operations and scale
 
 #### Current behavior
@@ -1138,7 +1138,7 @@ Settings page (or a small status block near the archiving buttons); regular user
 Title: Consistent bulk refresh for favicons and preview images
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: S · Lens: bulk · Feature: Archiving and assets · Status: draft
+Severity: Low · Effort: low · Lens: bulk · Feature: Archiving and assets · Status: draft
 Root cause: tech-debt · Change: ui · Power user: Bulk operations and scale
 
 #### Current behavior
@@ -1179,7 +1179,7 @@ Other readings: Favicon refresh for all bookmarks may be deliberately admin-gate
 Title: Keyboard shortcuts for actions on the focused bookmark
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: S · Lens: keyboard · Feature: Bookmarks · Status: draft
+Severity: Low · Effort: low · Lens: keyboard · Feature: Bookmarks · Status: draft
 Root cause: never-considered · Change: ui · Power user: Speed and keyboard efficiency
 
 #### Current behavior
@@ -1241,7 +1241,7 @@ frontend/shortcuts.js, bookmark_list.html, docs shortcuts page. Desktop web, reg
 Title: Show modified date on bookmarks
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: S · Lens: surface · Feature: Bookmarks · Status: draft
+Severity: Low · Effort: low · Lens: surface · Feature: Bookmarks · Status: draft
 Root cause: never-considered · Change: ui · UI surface: Data model fields with no UI representation
 
 #### Current behavior
@@ -1278,7 +1278,7 @@ views/contexts.py (BookmarkItem display date), bookmark_list.html, details/form.
 Title: Update API docs for tokens and the shared endpoint
 Priority: low
 Tracker: Support
-Severity: Low · Effort: S · Lens: api · Feature: Import, export and API · Status: draft
+Severity: Low · Effort: low · Lens: api · Feature: Import, export and API · Status: draft
 Root cause: tech-debt · Change: ui · Power user: API and programmatic access
 
 #### Current behavior
@@ -1318,7 +1318,7 @@ docs/src/content/docs/api.md.
 Title: Save a shared bookmark to my own collection
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: S · Lens: adjacent · Feature: Sharing and feeds · Status: draft
+Severity: Low · Effort: low · Lens: adjacent · Feature: Sharing and feeds · Status: draft
 Root cause: never-considered · Change: ui · Collaboration: Sharing, guest access and live views
 
 #### Current behavior
@@ -1357,7 +1357,7 @@ templates/bookmarks/bookmark_list.html, templates/bookmarks/details/modal.html; 
 Title: Feed URL for the current search, bundle or shared view
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: S · Lens: adjacent · Feature: Sharing and feeds · Status: draft
+Severity: Low · Effort: low · Lens: adjacent · Feature: Sharing and feeds · Status: draft
 Root cause: never-considered · Change: ui · Power user: Notification and alert control
 
 #### Current behavior
@@ -1398,7 +1398,7 @@ bookmarks/views/bookmarks.py, templates/shared/head.html, list/bundle templates;
 Title: Self-serve username, email and account deletion
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: S · Lens: self-serve · Feature: Settings and administration · Status: draft
+Severity: Low · Effort: low · Lens: self-serve · Feature: Settings and administration · Status: draft
 Root cause: admin-only · Change: ui
 
 #### Current behavior
@@ -1438,7 +1438,7 @@ bookmarks/views/settings.py, forms.py, templates/settings/general.html; regular 
 Title: Instance defaults for new users' profile settings
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: S · Lens: customization · Feature: Settings and administration · Status: draft
+Severity: Low · Effort: low · Lens: customization · Feature: Settings and administration · Status: draft
 Root cause: never-considered · Change: ui, computation · Power user: Collaboration at power user scale
 
 #### Current behavior
@@ -1476,7 +1476,7 @@ GlobalSettings (migration), GlobalSettingsForm, create_user_profile signal, sett
 Title: Revisit dismissed release and migration notices
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: S · Lens: surface · Feature: Settings and administration · Status: draft
+Severity: Low · Effort: low · Lens: surface · Feature: Settings and administration · Status: draft
 Root cause: never-considered · Change: ui · UI surface: Notifications and communication state
 
 #### Current behavior
@@ -1514,7 +1514,7 @@ templates/settings/general.html (About section), views/settings.py; all users; w
 Title: Date range filter for bookmark search
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: S · Lens: search · Feature: Search and bundles · Status: draft
+Severity: Low · Effort: low · Lens: search · Feature: Search and bundles · Status: draft
 Root cause: never-considered · Change: ui, computation · Power user: Advanced search and filtering
 
 #### Current behavior
@@ -1553,7 +1553,7 @@ bookmarks/models.py (BookmarkSearch), queries.py, search parser or search UI, Bo
 Title: Touch and keyboard reordering for bundles
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: S · Lens: mobile · Feature: Search and bundles · Status: draft · UNVERIFIED
+Severity: Low · Effort: low · Lens: mobile · Feature: Search and bundles · Status: draft · UNVERIFIED
 Root cause: never-considered · Change: ui
 
 #### Current behavior
@@ -1592,7 +1592,7 @@ bookmarks/templates/bundles/index.html; web (mobile, keyboard). No backend chang
 Title: Open all bookmarks in the current view or selection
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: S · Lens: bulk · Feature: Bookmarks · Status: draft
+Severity: Low · Effort: low · Lens: bulk · Feature: Bookmarks · Status: draft
 Root cause: never-considered · Change: ui
 
 #### Current behavior
@@ -1630,7 +1630,7 @@ Other readings: Can be read as browser territory (middle-click each link); the c
 Title: Bookmark counts for searches, filters and bundles
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: S · Lens: surface · Feature: Bookmarks · Status: draft
+Severity: Low · Effort: low · Lens: surface · Feature: Bookmarks · Status: draft
 Root cause: never-considered · Change: ui, computation · UI surface: Relationship and association data
 
 #### Current behavior
@@ -1674,7 +1674,7 @@ bookmark_list.html or search.html (count line), views/bundles.py and bundles/ind
 Title: Account identity and sign-in details in Settings
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: S · Lens: surface · Feature: Settings and administration · Status: draft
+Severity: Low · Effort: low · Lens: surface · Feature: Settings and administration · Status: draft
 Root cause: never-considered · Change: ui · UI surface: User account and profile data
 
 #### Current behavior
@@ -1717,7 +1717,7 @@ templates/settings/general.html (Profile section), templates/shared/nav_menu.htm
 Title: Show the instance's upload size limit before uploading
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: S · Lens: surface · Feature: Platform · Status: draft · UNVERIFIED
+Severity: Low · Effort: low · Lens: surface · Feature: Platform · Status: draft · UNVERIFIED
 Root cause: never-considered · Change: ui, api · UI surface: System state and health
 
 #### Current behavior
@@ -1760,7 +1760,7 @@ bookmarks/settings/base.py (read the env var), details/assets.html upload button
 Title: Add several URLs at once
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: M · Lens: bulk · Feature: Bookmarks · Status: draft
+Severity: Low · Effort: medium · Lens: bulk · Feature: Bookmarks · Status: draft
 Root cause: never-considered · Change: ui · Power user: Bulk operations and scale
 
 #### Current behavior
@@ -1800,7 +1800,7 @@ New form/view (or a mode of bookmarks/new), services/bookmarks.py or importer re
 Title: Import from other services' native formats
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: M · Lens: import-export · Feature: Import, export and API · Status: draft
+Severity: Low · Effort: medium · Lens: import-export · Feature: Import, export and API · Status: draft
 Root cause: intentional-scope · Change: computation
 
 #### Current behavior
@@ -1837,7 +1837,7 @@ bookmarks/services/parser.py and importer.py, import form; regular users on web.
 Title: Per-bookmark choice between instance-only and public sharing
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: M · Lens: team · Feature: Sharing and feeds · Status: draft
+Severity: Low · Effort: medium · Lens: team · Feature: Sharing and feeds · Status: draft
 Root cause: intentional-scope · Change: ui, api · Collaboration: Sharing, guest access and live views · Power user: Collaboration at power user scale
 
 #### Current behavior
@@ -1876,7 +1876,7 @@ Bookmark model (migration), queries.py, access.py, bookmark form and bulk edit, 
 Title: Hand over a departing user's bookmarks
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: M · Lens: team · Feature: Settings and administration · Status: draft
+Severity: Low · Effort: medium · Lens: team · Feature: Settings and administration · Status: draft
 Root cause: never-considered · Change: ui, computation · Collaboration: Assignment, ownership and delegation
 
 #### Current behavior
@@ -1916,7 +1916,7 @@ bookmarks/admin.py (an admin action on users or bookmarks), services for moving 
 Title: Reminders or digest for read-later bookmarks
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: M · Lens: notifications · Feature: Bookmarks · Status: draft
+Severity: Low · Effort: medium · Lens: notifications · Feature: Bookmarks · Status: draft
 Root cause: intentional-scope · Change: computation, ui
 
 #### Current behavior
@@ -1955,7 +1955,7 @@ Settings (opt-in, schedule), a periodic Huey task, email configuration for the i
 Title: Auto-add bookmarks from subscribed web feeds
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: M · Lens: recurring · Feature: Import, export and API · Status: draft
+Severity: Low · Effort: medium · Lens: recurring · Feature: Import, export and API · Status: draft
 Root cause: intentional-scope · Change: computation, ui
 
 #### Current behavior
@@ -1993,7 +1993,7 @@ New subscription model and settings UI, a periodic Huey task, feed parsing depen
 Title: Tag suggestions when saving a bookmark
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: M · Lens: adjacent · Feature: Bookmarks · Status: draft
+Severity: Low · Effort: medium · Lens: adjacent · Feature: Bookmarks · Status: draft
 Root cause: never-considered · Change: computation, ui, api
 
 #### Current behavior
@@ -2033,7 +2033,7 @@ Other readings: AI tagging is likely beyond linkding's minimal stance; the histo
 Title: Start-page or tile layout for a bundle of bookmarks
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: M · Lens: customization · Feature: Bookmarks · Status: draft
+Severity: Low · Effort: medium · Lens: customization · Feature: Bookmarks · Status: draft
 Root cause: never-considered · Change: ui
 
 #### Current behavior
@@ -2073,7 +2073,7 @@ Bookmark list templates and CSS, a profile display setting, bundles. Regular use
 Title: Auto-tagging rules beyond URL-to-tag
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: M · Lens: presets · Feature: Tags · Status: draft
+Severity: Low · Effort: medium · Lens: presets · Feature: Tags · Status: draft
 Root cause: intentional-scope · Change: computation, ui · Power user: Customization and configuration
 
 #### Current behavior
@@ -2118,7 +2118,7 @@ Other readings: The documented URL-only rules may be a deliberate simplification
 Title: Full-text search inside archived snapshots
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: L · Lens: search · Feature: Archiving and assets · Status: draft
+Severity: Low · Effort: high · Lens: search · Feature: Archiving and assets · Status: draft
 Root cause: intentional-scope · Change: architecture, computation · Power user: Advanced search and filtering
 
 #### Current behavior
@@ -2157,7 +2157,7 @@ Snapshot pipeline (text extraction on completion and upload), a new text store o
 Title: Webhooks for bookmark events
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: L · Lens: api · Feature: Import, export and API · Status: draft
+Severity: Low · Effort: high · Lens: api · Feature: Import, export and API · Status: draft
 Root cause: intentional-scope · Change: architecture, api, ui · Power user: API and programmatic access
 
 #### Current behavior
@@ -2194,7 +2194,7 @@ New model and settings UI for endpoints, delivery task, signing, docs; integrato
 Title: Archive video and media files for bookmarks
 Priority: low
 Tracker: Feature
-Severity: Low · Effort: L · Lens: adjacent · Feature: Archiving and assets · Status: draft
+Severity: Low · Effort: high · Lens: adjacent · Feature: Archiving and assets · Status: draft
 Root cause: intentional-scope · Change: computation, ui, architecture
 
 #### Current behavior

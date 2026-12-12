@@ -3,7 +3,7 @@
 Title: Bulk bookmark actions in the REST API
 Priority: normal
 Tracker: Feature
-Severity: Medium · Effort: S · Lens: api · Feature: Import, export and API · Status: approved
+Severity: Medium · Effort: low · Lens: api · Feature: Import, export and API · Status: approved
 Root cause: never-considered · Change: api · Power user: API and programmatic access
 
 ## Current behavior

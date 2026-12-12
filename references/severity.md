@@ -27,11 +27,14 @@ Estimate it from the code you read, for a developer who knows the codebase:
 
 | Effort | Meaning | Typical shape |
 |---|---|---|
-| **S** | Hours to ~2 days | It reuses existing pieces: add checkboxes and a batch endpoint over an existing single action; add a CSV export to a list that already has the query; expose an existing service through the API |
-| **M** | ~3 days to 2 weeks | New but contained: a new model or table, a background job, a new UI flow, a permission change across one area |
-| **L** | Over 2 weeks | Cross-cutting: versioning or an audit trail across many entities, a webhook system from scratch, a sharing and permissions model, a native mobile surface |
+| **low** | Hours to ~2 days | It reuses existing pieces: add checkboxes and a batch endpoint over an existing single action; add a CSV export to a list that already has the query; expose an existing service through the API |
+| **medium** | ~3 days to 2 weeks | New but contained: a new model or table, a background job, a new UI flow, a permission change across one area |
+| **high** | ~2 to 6 weeks | Cross-cutting: versioning or an audit trail across many entities, a webhook system from scratch, soft delete and a trash across every entity that can be deleted |
+| **xhigh** | Over ~6 weeks, or needs its own design first | A new subsystem or a change to the architecture: a sharing and permissions model where there was none, real-time co-editing, a native mobile app, a recommender or event pipeline, multi-tenancy |
 
-When the codebase already has the pattern elsewhere (e.g. tickets have bulk actions, invoices don't), say so in the Context section. It is the strongest effort signal and usually means S.
+Use xhigh sparingly: it says "this is a project, not a ticket". Such a finding usually needs a design doc before anyone can estimate it, so say what that design has to settle in its Scope section. The S / M / L scale of earlier versions is still accepted and read as low / medium / high.
+
+When the codebase already has the pattern elsewhere (e.g. tickets have bulk actions, invoices don't), say so in the Context section. It is the strongest effort signal and usually means low.
 
 ## Quick wins
-Quick wins are open findings that are **Blocker, High or Medium with effort S**. `ledger.py` lists them in `REPORT.md` and `status`. Mention their count in every audit summary.
+Quick wins are open findings that are **Blocker, High or Medium with low effort**. `findings.py` lists them in `REPORT.md` and `status`. Mention their count in every audit summary.

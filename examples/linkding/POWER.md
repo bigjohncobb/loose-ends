@@ -130,7 +130,7 @@ Estimated power user churn risk:     medium (expert judgment, not a measurement)
                                      tagging, but curation at volume is unsafe (no undo for delete, merge or import: LE-008,
                                      LE-039, LE-014) and tag changes silently break bundles and rules (LE-037), while the API
                                      lacks the bulk and sync primitives scripters need (LE-021, LE-023).
-Quick wins identified:               20 (ledger.py status; Blocker/High/Medium with effort S, all commands)
+Quick wins identified:               20 (findings.py status; Blocker/High/Medium with low effort, all commands)
 ```
 
 What each rating rests on:

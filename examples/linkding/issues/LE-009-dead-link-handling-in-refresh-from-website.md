@@ -3,7 +3,7 @@
 Title: Dead-link handling in Refresh from website
 Priority: normal
 Tracker: Bug
-Severity: Medium · Effort: S · Lens: exceptions · Feature: Bookmarks · Status: approved
+Severity: Medium · Effort: low · Lens: exceptions · Feature: Bookmarks · Status: approved
 Root cause: complexity-underestimated · Change: ui, computation · Power user: Bulk operations and scale
 
 ## Current behavior

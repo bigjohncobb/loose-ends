@@ -3,7 +3,7 @@
 Title: Update bundles and auto-tag rules on tag rename, merge or delete
 Priority: normal
 Tracker: Bug
-Severity: Medium · Effort: S · Lens: lifecycle · Feature: Tags · Status: approved
+Severity: Medium · Effort: low · Lens: lifecycle · Feature: Tags · Status: approved
 Root cause: never-considered · Change: computation, ui · Power user: Customization and configuration
 
 ## Current behavior

@@ -13,7 +13,7 @@ Work from the outside in, so you find what users actually touch:
 Ignore internal-only plumbing that users never touch (health checks, migrations, dev tooling), unless CONTEXT.md says admins or internal staff are users.
 
 ## 2. Group into feature areas
-Group the entities a user experiences as one job ("Billing" = invoices, payments, credit notes, tax rates). Areas are the unit of fan-out in an audit, so aim for 4–12 areas of similar size. Slug each area in lowercase kebab-case (`billing`, `team-management`). These slugs are the first part of every finding key, so **keep them stable across runs**: on a re-map, reuse the existing slugs from `inventory.md` and `ledger.py keys`.
+Group the entities a user experiences as one job ("Billing" = invoices, payments, credit notes, tax rates). Areas are the unit of fan-out in an audit, so aim for 4–12 areas of similar size. Slug each area in lowercase kebab-case (`billing`, `team-management`). These slugs are the first part of every finding key, so **keep them stable across runs**: on a re-map, reuse the existing slugs from `inventory.md` and `findings.py keys`.
 
 ## 3. Write `loose-ends/inventory.md`
 

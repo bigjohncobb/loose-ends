@@ -5,7 +5,7 @@ import sys
 import tempfile
 import unittest
 
-SCRIPT = os.path.join(os.path.dirname(__file__), "..", "ledger.py")
+SCRIPT = os.path.join(os.path.dirname(__file__), "..", "findings.py")
 
 
 def finding(key, sev="medium", effort="S", **kw):
@@ -23,7 +23,7 @@ def finding(key, sev="medium", effort="S", **kw):
     return f
 
 
-class LedgerTest(unittest.TestCase):
+class FindingsTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.dir = self.tmp.name
@@ -46,15 +46,15 @@ class LedgerTest(unittest.TestCase):
             json.dump(data, fh)
         return self.run_cli("merge", p, ok=ok)
 
-    def ledger(self):
-        with open(os.path.join(self.dir, "loose-ends", "ledger.json")) as fh:
+    def stored(self):
+        with open(os.path.join(self.dir, "loose-ends", "findings.json")) as fh:
             return json.load(fh)
 
     def test_ids_are_stable_and_report_rendered(self):
         self.merge([finding("invoices:bulk:archive", "high"), finding("invoices:history:audit-log", "low", "L")])
         self.merge([finding("invoices:bulk:archive", "high"), finding("invoices:history:audit-log", "low", "L"),
                     finding("users:team:invite", "medium", "M")])
-        led = self.ledger()
+        led = self.stored()
         ids = {f["key"]: f["id"] for f in led["findings"]}
         self.assertEqual(ids["invoices:bulk:archive"], "LE-001")
         self.assertEqual(ids["users:team:invite"], "LE-003")
@@ -68,7 +68,7 @@ class LedgerTest(unittest.TestCase):
         self.run_cli("dismiss", "LE-1", "--reason", "non-goal")
         r = self.merge([finding("invoices:bulk:archive")])
         self.assertIn("SUPPRESSED", r.stdout)
-        self.assertEqual(self.ledger()["findings"][0]["status"], "dismissed")
+        self.assertEqual(self.stored()["findings"][0]["status"], "dismissed")
 
     def test_done_then_found_again_reopens(self):
         self.merge([finding("invoices:bulk:archive")])
@@ -76,7 +76,7 @@ class LedgerTest(unittest.TestCase):
         self.run_cli("done", "LE-001")
         r = self.merge([finding("invoices:bulk:archive")])
         self.assertIn("REOPENED", r.stdout)
-        f = self.ledger()["findings"][0]
+        f = self.stored()["findings"][0]
         self.assertEqual(f["status"], "draft")
         self.assertTrue(f["regressed"])
 
@@ -84,7 +84,7 @@ class LedgerTest(unittest.TestCase):
         self.merge([finding("invoices:bulk:archive"), finding("users:team:invite")])
         r = self.merge([], scope={"features": ["invoices"], "lenses": ["bulk"]})
         self.assertIn("NOT RE-FOUND", r.stdout)
-        led = self.ledger()
+        led = self.stored()
         flagged = [f["id"] for f in led["findings"] if f.get("not_refound_in")]
         self.assertEqual(flagged, ["LE-001"])
 
@@ -102,12 +102,12 @@ class LedgerTest(unittest.TestCase):
         del bad["done"]
         r = self.merge([bad, finding("Invoices:bulk:x")], ok=False)
         self.assertEqual(r.returncode, 2)
-        self.assertFalse(os.path.exists(os.path.join(self.dir, "loose-ends", "ledger.json")))
+        self.assertFalse(os.path.exists(os.path.join(self.dir, "loose-ends", "findings.json")))
 
     def test_edit_severity(self):
         self.merge([finding("invoices:bulk:archive")])
         self.run_cli("edit", "LE-001", "severity", "High")
-        self.assertEqual(self.ledger()["findings"][0]["severity"], "high")
+        self.assertEqual(self.stored()["findings"][0]["severity"], "high")
 
 
     def test_power_category_and_unverified_render(self):
@@ -151,7 +151,7 @@ class LedgerTest(unittest.TestCase):
                             change_type=["ui", "computation"]),
                     finding("library:bulk:tag-books")])
         r = self.merge([])  # a default full audit finds nothing
-        led = self.ledger()
+        led = self.stored()
         flagged = {f["key"] for f in led["findings"] if f.get("not_refound_in")}
         self.assertEqual(flagged, {"library:bulk:tag-books"})
         self.assertIn("all core lenses", r.stdout)
@@ -176,7 +176,7 @@ class LedgerTest(unittest.TestCase):
 
     def test_change_type_string_accepted(self):
         self.merge([finding("billing:scale:paging", change_type="ui")])
-        self.assertEqual(self.ledger()["findings"][0]["change_type"], ["ui"])
+        self.assertEqual(self.stored()["findings"][0]["change_type"], ["ui"])
 
 
     # --- regressions for 0.5.1
@@ -189,14 +189,14 @@ class LedgerTest(unittest.TestCase):
         self.assertIn("current must be non-empty text", r.stderr)
         self.assertIn("must be a JSON object", r.stderr)
         self.assertNotIn("Traceback", r.stderr)
-        self.assertEqual(len(self.ledger()["findings"]), 1)
+        self.assertEqual(len(self.stored()["findings"]), 1)
         self.run_cli("report")
 
     def test_partial_merge_marks_nothing_not_refound(self):
         self.merge([finding("invoices:bulk:archive"), finding("users:undo:restore")])
         r = self.run_cli("merge", "--partial", self._write([finding("invoices:bulk:archive", title="Fixed title")]))
         self.assertNotIn("NOT RE-FOUND", r.stdout)
-        led = self.ledger()
+        led = self.stored()
         self.assertEqual(len(led["audits"]), 1)
         self.assertFalse(any(f.get("not_refound_in") for f in led["findings"]))
         self.assertEqual(led["findings"][0]["title"], "Fixed title")
@@ -221,14 +221,14 @@ class LedgerTest(unittest.TestCase):
         self.assertEqual(self.run_cli("resolve", "LE-002", ok=False).returncode, 1)
         self.assertEqual(self.run_cli("reopen", "LE-001", ok=False).returncode, 1)
         self.run_cli("reopen", "LE-002")
-        self.assertEqual(self.ledger()["findings"][1]["status"], "draft")
+        self.assertEqual(self.stored()["findings"][1]["status"], "draft")
 
     def test_edit_text_and_verified(self):
         self.merge([finding("invoices:bulk:archive", verified=False)])
         self.run_cli("approve", "LE-001")
         self.run_cli("edit", "LE-001", "interpretations", "Checked: no batch path exists.")
         self.run_cli("edit", "LE-001", "verified", "true")
-        f = self.ledger()["findings"][0]
+        f = self.stored()["findings"][0]
         self.assertTrue(f["verified"])
         issue = os.listdir(os.path.join(self.dir, "loose-ends", "issues"))[0]
         body = open(os.path.join(self.dir, "loose-ends", "issues", issue)).read()
@@ -253,7 +253,7 @@ class LedgerTest(unittest.TestCase):
         self._inventory("# Inventory\n\n## Billing (`invoices`)\n\n## Users (`users`)\n")
         self.merge([finding("invoices:bulk:archive", feature="Invoices and billing"),
                     finding("users:team:invite", feature=None)])
-        led = self.ledger()
+        led = self.stored()
         self.assertEqual([f["feature"] for f in led["findings"]], ["invoices", "users"])
         report = self._report()
         self.assertIn("| LE-001 | archive for invoices | Billing |", report)
@@ -264,7 +264,7 @@ class LedgerTest(unittest.TestCase):
     def test_categories_kept_per_command(self):
         self.merge([finding("invoices:bulk:archive", category="bulk-scale")])
         self.run_cli("merge", self._write([finding("invoices:bulk:archive", category="sharing")]), "--partial")
-        f = self.ledger()["findings"][0]
+        f = self.stored()["findings"][0]
         self.assertEqual(f["categories"], {"power": "bulk-scale", "collab": "sharing"})
         self.assertNotIn("category", f)
         report = self._report()
@@ -273,8 +273,8 @@ class LedgerTest(unittest.TestCase):
 
     def test_old_single_category_is_upgraded_on_load(self):
         self.merge([finding("invoices:bulk:archive")])
-        p = os.path.join(self.dir, "loose-ends", "ledger.json")
-        led = self.ledger()
+        p = os.path.join(self.dir, "loose-ends", "findings.json")
+        led = self.stored()
         led["findings"][0]["category"] = "errors"
         led["findings"][0]["feature"] = "Invoices"
         with open(p, "w") as fh:
@@ -282,14 +282,14 @@ class LedgerTest(unittest.TestCase):
         self.run_cli("report")
         self.assertIn("## UI surface findings by category", self._report())
         self.run_cli("edit", "LE-001", "title", "Bulk archive")
-        f = self.ledger()["findings"][0]
+        f = self.stored()["findings"][0]
         self.assertEqual((f["categories"], f["feature"]), ({"surface": "errors"}, "invoices"))
 
     def test_filtered_merge_marks_nothing_not_refound(self):
         self.merge([finding("invoices:bulk:archive"), finding("invoices:history:audit-log")])
         r = self.run_cli("merge", self._write([finding("invoices:bulk:archive")]), "--filtered")
         self.assertNotIn("NOT RE-FOUND", r.stdout)
-        led = self.ledger()
+        led = self.stored()
         self.assertEqual(len(led["audits"]), 2)
         self.assertTrue(led["audits"][1]["scope"]["filtered"])
         self.assertNotIn("not_refound_in", led["findings"][1])
@@ -307,9 +307,9 @@ class LedgerTest(unittest.TestCase):
                         workaround={"tool": "admin-console", "description": "Read the logs.", "load_bearing": False})
         r = self.run_cli("merge", self._write([again]), "--lenses", "surface")
         self.assertIn("RATED DIFFERENTLY, KEPT", r.stdout)
-        f = self.ledger()["findings"][0]
+        f = self.stored()["findings"][0]
         self.assertEqual(f["current"], "Only one at a time.")
-        self.assertEqual((f["severity"], f["effort"]), ("medium", "S"))
+        self.assertEqual((f["severity"], f["effort"]), ("medium", "low"))
         self.assertEqual([e["file"] for e in f["evidence"]], ["a.py:1", "b.py:2"])
         self.assertEqual(f["instances"], ["one", "two"])
         self.assertEqual(f["categories"], {"surface": "errors"})
@@ -317,7 +317,7 @@ class LedgerTest(unittest.TestCase):
         self.assertIn("Admin panel, server shell or logs", self._report())
         # a regular re-audit of the same lens still takes the fresh text
         self.merge([finding("invoices:exceptions:retry", current="Fresh wording.")])
-        f = self.ledger()["findings"][0]
+        f = self.stored()["findings"][0]
         self.assertEqual(f["current"], "Fresh wording.")
         self.assertEqual(f["categories"], {"surface": "errors"})
 
@@ -328,7 +328,7 @@ class LedgerTest(unittest.TestCase):
         self.assertLess(out.index("Data loss and security"), out.index("Quick wins"))
         self.assertLess(out.index("LE-002"), out.index("LE-001"))
         self.run_cli("edit", "LE-002", "risk", "none")
-        self.assertNotIn("risk", self.ledger()["findings"][1])
+        self.assertNotIn("risk", self.stored()["findings"][1])
         self.run_cli("edit", "LE-001", "risk", "security")
         self.assertIn("Risk: Security", self._report())
         self.assertEqual(self.run_cli("edit", "LE-001", "risk", "bad", ok=False).returncode, 2)
@@ -357,7 +357,7 @@ class LedgerTest(unittest.TestCase):
         self.merge([finding("a:bulk:one"), finding("a:undo:two"), finding("a:api:three")])
         self.assertEqual(self.run_cli("plan", "--set", "LE-002,LE-001", ok=False).returncode, 1)
         self.run_cli("plan", "--set", "LE-002,LE-001", "--approve")
-        led = self.ledger()
+        led = self.stored()
         self.assertEqual([f["status"] for f in led["findings"]], ["approved", "approved", "draft"])
         self.assertTrue(self.run_cli("plan", "--next").stdout.startswith("LE-002\tapproved\t0 of 2"))
         self.run_cli("done", "LE-002")
@@ -385,9 +385,9 @@ class LedgerTest(unittest.TestCase):
         r = self.run_cli("check", a, dup, ok=False)
         self.assertEqual(r.returncode, 2)
         self.assertIn("duplicate keys", r.stderr)
-        self.assertFalse(os.path.exists(os.path.join(self.dir, "loose-ends", "ledger.json")))
+        self.assertFalse(os.path.exists(os.path.join(self.dir, "loose-ends", "findings.json")))
         self.run_cli("merge", a, b, "--lenses", "bulk,undo")
-        led = self.ledger()
+        led = self.stored()
         self.assertEqual(len(led["findings"]), 2)
         self.assertEqual(led["audits"][0]["commit"], "abc123")
         self.assertEqual(led["audits"][0]["scope"]["lenses"], ["bulk", "undo"])
@@ -431,9 +431,38 @@ class LedgerTest(unittest.TestCase):
         self.run_cli("report", "--out", out)
         self.assertTrue(open(os.path.join(out, "REPORT.md")).read().startswith("# Loose ends report"))
 
-if __name__ == "__main__":
-    unittest.main()
 
+
+    def test_effort_scale_and_old_values(self):
+        self.merge([finding("a:bulk:one", "medium", "S"), finding("a:undo:two", "high", "xhigh"),
+                    finding("a:api:three", "medium", "Medium")])
+        self.assertEqual([f["effort"] for f in self.stored()["findings"]], ["low", "xhigh", "medium"])
+        self.run_cli("edit", "LE-001", "effort", "L")
+        self.assertEqual(self.stored()["findings"][0]["effort"], "high")
+        self.run_cli("edit", "LE-001", "effort", "xhigh")
+        r = self.run_cli("edit", "LE-001", "effort", "huge", ok=False)
+        self.assertNotEqual(r.returncode, 0)
+        # a findings file written with S/M/L is upgraded when it is read
+        path = os.path.join(self.dir, "loose-ends", "findings.json")
+        with open(path) as fh:
+            led = json.load(fh)
+        led["findings"][2]["effort"] = "S"
+        with open(path, "w") as fh:
+            json.dump(led, fh)
+        self.run_cli("report")
+        self.assertIn("| LE-003 | three for a | a | api | low |", self._report())
+        self.run_cli("approve", "LE-002")
+        self.assertEqual(self.stored()["findings"][2]["effort"], "low")
+
+    def test_old_ledger_json_is_renamed(self):
+        self.merge([finding("a:bulk:one")])
+        base = os.path.join(self.dir, "loose-ends")
+        os.rename(os.path.join(base, "findings.json"), os.path.join(base, "ledger.json"))
+        r = self.run_cli("status")
+        self.assertIn("renamed", r.stderr)
+        self.assertTrue(os.path.exists(os.path.join(base, "findings.json")))
+        self.assertFalse(os.path.exists(os.path.join(base, "ledger.json")))
+        self.assertEqual(self.stored()["findings"][0]["id"], "LE-001")
 
 FAKE_GH = r'''
 import json, os, sys
@@ -461,12 +490,12 @@ elif args[:2] in (["issue", "close"], ["issue", "comment"]):
 
 
 class GithubTest(unittest.TestCase):
-    # LedgerTest's helpers, without inheriting (and re-running) its tests
-    run_cli, merge, ledger, _report = LedgerTest.run_cli, LedgerTest.merge, LedgerTest.ledger, LedgerTest._report
-    tearDown = LedgerTest.tearDown
+    # FindingsTest's helpers, without inheriting (and re-running) its tests
+    run_cli, merge, stored, _report = FindingsTest.run_cli, FindingsTest.merge, FindingsTest.stored, FindingsTest._report
+    tearDown = FindingsTest.tearDown
 
     def setUp(self):
-        LedgerTest.setUp(self)
+        FindingsTest.setUp(self)
         self.gh = os.path.join(self.dir, "fake_gh.py")
         with open(self.gh, "w") as fh:
             fh.write(FAKE_GH)
@@ -508,7 +537,7 @@ class GithubTest(unittest.TestCase):
         self.assertNotIn("Title: ", first["stdin"])
         self.assertIn("## What Done Looks Like", first["stdin"])
         self.assertIn("Filed from loose-ends: LE-001 · `invoices:bulk:archive`", first["stdin"])
-        f = self.ledger()["findings"][0]
+        f = self.stored()["findings"][0]
         self.assertEqual(f["github"]["number"], 101)
         self.assertEqual(f["github"]["repo"], "acme/app")
         self.assertIn("filed on GitHub", f["history"][-1]["event"])
@@ -533,7 +562,7 @@ class GithubTest(unittest.TestCase):
         self.assertIn("would file in acme/app: LE-001", r.stdout)
         self.assertIn("[labels: bug]", r.stdout)
         self.assertEqual(self.calls(["issue", "create"]), [])
-        self.assertNotIn("github", self.ledger()["findings"][0])
+        self.assertNotIn("github", self.stored()["findings"][0])
         r = self.gh_cli("approved", "--dry-run", "--label", "triage", ok=False)
         self.assertIn("labels missing in acme/app: triage", r.stderr)
 
@@ -547,11 +576,11 @@ class GithubTest(unittest.TestCase):
     def test_failure_midway_keeps_what_was_filed(self):
         r = self.gh_cli("approved", ok=False, FAKE_GH_FAIL_AT="2")
         self.assertIn("after 1 filed", r.stderr)
-        led = self.ledger()["findings"]
+        led = self.stored()["findings"]
         self.assertIn("github", led[0])
         self.assertNotIn("github", led[1])
         self.gh_cli("approved")
-        self.assertEqual(self.ledger()["findings"][1]["github"]["number"], 103)
+        self.assertEqual(self.stored()["findings"][1]["github"]["number"], 103)
 
     def test_no_repository_or_no_gh(self):
         r = self.gh_cli("approved", ok=False, FAKE_GH_NOREPO="1")
@@ -572,10 +601,10 @@ class GithubTest(unittest.TestCase):
         self.assertEqual(a[2], "101")
         self.assertIn("Fixed (LE-001, loose-ends): done: branch fix-archive", a[a.index("--body") + 1])
         self.assertEqual(self.calls(["issue", "close"])[0]["args"][:3], ["issue", "close", "101"])
-        self.assertEqual(self.ledger()["findings"][0]["github"]["closed"][:4], self.ledger()["audits"][0]["date"][:4])
+        self.assertEqual(self.stored()["findings"][0]["github"]["closed"][:4], self.stored()["audits"][0]["date"][:4])
         self.assertIn("(closed)", self._report())
         r = self.gh_cli("--close", "LE-001,LE-002")
-        self.assertIn("still open in the ledger, not closed: LE-002", r.stdout)
+        self.assertIn("still open in loose-ends, not closed: LE-002", r.stdout)
         self.assertIn("nothing to close", r.stdout)
         self.assertEqual(len(self.calls(["issue", "close"])), 1)
 
@@ -586,4 +615,8 @@ class GithubTest(unittest.TestCase):
         self.assertIn("Nothing filed", r.stderr)
         self.assertEqual(self.calls(["issue", "create"]), [])
         self.gh_cli("LE-001", "--repo", "upstream/project", "--not-mine")
-        self.assertEqual(self.ledger()["findings"][0]["github"]["repo"], "upstream/project")
+        self.assertEqual(self.stored()["findings"][0]["github"]["repo"], "upstream/project")
+
+
+if __name__ == "__main__":
+    unittest.main()

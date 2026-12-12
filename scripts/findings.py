@@ -1,36 +1,36 @@
 #!/usr/bin/env python3
-"""loose-ends ledger: stable IDs, statuses, re-audit diffs, REPORT.md and issue files.
+"""loose-ends findings: stable IDs, statuses, re-audit diffs, REPORT.md and issue files.
 
-Stdlib only. All state lives in <project>/loose-ends/ledger.json; REPORT.md and
-issues/*.md are rendered from it, so never edit them by hand (edit the ledger
+Stdlib only. All state lives in <project>/loose-ends/findings.json; REPORT.md and
+issues/*.md are rendered from it, so never edit them by hand (edit the findings
 through this script instead).
 
 Usage:
-  ledger.py init                          create loose-ends/ and an empty ledger
-  ledger.py status                        counts, last audit, context present?
-  ledger.py keys [--feature F] [--lens L] list existing finding keys (reuse them!)
-  ledger.py check FILES...                validate findings files without merging (agents run this)
-  ledger.py dupes FILES...                flag likely duplicates among them and the open ledger
-  ledger.py merge FILES... [--commit SHA] [--features A,B] [--lenses X,Y]
+  findings.py init                          create loose-ends/ and an empty findings file
+  findings.py status                        counts, last audit, context present?
+  findings.py keys [--feature F] [--lens L] list existing finding keys (reuse them!)
+  findings.py check FILES...                validate findings files without merging (agents run this)
+  findings.py dupes FILES...                flag likely duplicates among them and the open findings
+  findings.py merge FILES... [--commit SHA] [--features A,B] [--lenses X,Y]
                                           merge an audit's findings, print the diff, render REPORT.md
-  ledger.py merge FILES... --filtered     an audit that reports only some findings in its scope (power,
+  findings.py merge FILES... --filtered     an audit that reports only some findings in its scope (power,
                                           workarounds): recorded, but nothing is marked not re-found
-  ledger.py merge --partial FINDINGS.json add or correct some findings; no audit, no not-re-found
-  ledger.py approve IDS|all|drafts:SEV    approve drafts and write issue files
-  ledger.py dismiss IDS --reason "..."    won't fix / non-goal; never raised again
-  ledger.py done IDS [--note "..."]       fixed by `fix`; issue file updated
-  ledger.py resolve IDS [--note "..."]    no longer present (fixed elsewhere)
-  ledger.py reopen IDS                    back to draft
-  ledger.py edit ID FIELD VALUE           change severity|effort|tracker|verified|risk or a text field
+  findings.py merge --partial FINDINGS.json add or correct some findings; no audit, no not-re-found
+  findings.py approve IDS|all|drafts:SEV    approve drafts and write issue files
+  findings.py dismiss IDS --reason "..."    won't fix / non-goal; never raised again
+  findings.py done IDS [--note "..."]       fixed by `fix`; issue file updated
+  findings.py resolve IDS [--note "..."]    no longer present (fixed elsewhere)
+  findings.py reopen IDS                    back to draft
+  findings.py edit ID FIELD VALUE           change severity|effort|tracker|verified|risk or a text field
                                           (title|current|expected|context|scope|interpretations)
-  ledger.py plan [--suggest|--set IDS [--approve]|--next|--clear]
+  findings.py plan [--suggest|--set IDS [--approve]|--next|--clear]
                                           suggest a fix order in waves, accept it (PLAN.md), get the next item
-  ledger.py github IDS|approved [--repo OWNER/NAME] [--label L]... [--tracker-labels] [--dry-run]
+  findings.py github IDS|approved [--repo OWNER/NAME] [--label L]... [--tracker-labels] [--dry-run]
                                           file approved issues on GitHub with `gh` and record the links
-  ledger.py github --close [IDS] [--dry-run]
+  findings.py github --close [IDS] [--dry-run]
                                           close the GitHub issues of done, resolved or dismissed findings
-  ledger.py show ID                       print the issue markdown
-  ledger.py report [--out PATH]           re-render REPORT.md (and copy it to PATH)
+  findings.py show ID                       print the issue markdown
+  findings.py report [--out PATH]           re-render REPORT.md (and copy it to PATH)
 
 Global option: --dir PROJECT (default: current directory).
 Exit codes: 0 ok, 1 usage/not found, 2 invalid input.
@@ -47,7 +47,14 @@ import sys
 ROOT = "loose-ends"
 SEVERITIES = ["blocker", "high", "medium", "low"]
 PRIORITY = {"blocker": "urgent", "high": "high", "medium": "normal", "low": "low"}
-EFFORTS = ["S", "M", "L"]
+EFFORTS = ["low", "medium", "high", "xhigh"]
+# the S/M/L scale of loose-ends 0.7 and earlier, still accepted and upgraded on load
+OLD_EFFORTS = {"s": "low", "m": "medium", "l": "high", "x-high": "xhigh", "extra-high": "xhigh"}
+
+
+def effort_value(v):
+    v = str(v).strip().lower()
+    return OLD_EFFORTS.get(v, v)
 TRACKERS = ["Bug", "Feature", "Support"]
 LENSES = ["bulk", "recurring", "team", "lifecycle", "import-export", "undo", "api",
           "exceptions", "presets", "history", "self-serve", "mobile",
@@ -133,7 +140,8 @@ def paths(project):
     base = os.path.join(project, ROOT)
     return {
         "base": base,
-        "ledger": os.path.join(base, "ledger.json"),
+        "findings": os.path.join(base, "findings.json"),
+        "old_findings": os.path.join(base, "ledger.json"),  # the name before 0.8
         "report": os.path.join(base, "REPORT.md"),
         "issues": os.path.join(base, "issues"),
         "context": os.path.join(base, "CONTEXT.md"),
@@ -142,16 +150,24 @@ def paths(project):
     }
 
 
-def empty_ledger():
+def rename_old_file(project):
+    """Projects audited before 0.8 keep their findings in ledger.json: rename it once."""
+    p, old = paths(project)["findings"], paths(project)["old_findings"]
+    if not os.path.exists(p) and os.path.exists(old):
+        os.replace(old, p)
+        print(f"renamed {old} to {os.path.basename(p)}", file=sys.stderr)
+
+
+def empty_findings():
     return {"version": 1, "next_id": 1, "audits": [], "findings": []}
 
 
 def load(project, must_exist=True):
-    p = paths(project)["ledger"]
+    p = paths(project)["findings"]
     if not os.path.exists(p):
         if must_exist:
-            die(f"no ledger at {p}; run `ledger.py init` (or an audit) first", 1)
-        return empty_ledger()
+            die(f"no findings file at {p}; run `findings.py init` (or an audit) first", 1)
+        return empty_findings()
     with open(p, encoding="utf-8") as fh:
         led = json.load(fh)
     for f in led.get("findings", []):
@@ -160,9 +176,11 @@ def load(project, must_exist=True):
 
 
 def normalize(f):
-    """Bring a finding to the current shape (also upgrades ledgers written by older versions):
+    """Bring a finding to the current shape (also upgrades findings files written by older versions):
     `feature` is the key's area slug, and categories are kept per command in `categories`."""
     f["feature"] = f["key"].split(":")[0]
+    if "effort" in f:
+        f["effort"] = effort_value(f["effort"])
     c = f.pop("category", None)
     if c in CATEGORY_GROUP:
         f.setdefault("categories", {})[CATEGORY_GROUP[c]] = c
@@ -195,11 +213,11 @@ def area_label(f):
 def save(project, led):
     p = paths(project)
     os.makedirs(p["base"], exist_ok=True)
-    tmp = p["ledger"] + ".tmp"
+    tmp = p["findings"] + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(led, fh, indent=2, ensure_ascii=False)
         fh.write("\n")
-    os.replace(tmp, p["ledger"])
+    os.replace(tmp, p["findings"])
 
 
 def die(msg, code=1):
@@ -280,7 +298,7 @@ def validate_finding(f, i):
     f["severity"] = str(f["severity"]).lower()
     if f["severity"] not in SEVERITIES:
         errs.append(f"finding {i}: severity {f['severity']!r} not one of {SEVERITIES}")
-    f["effort"] = str(f["effort"]).upper()
+    f["effort"] = effort_value(f["effort"])
     if f["effort"] not in EFFORTS:
         errs.append(f"finding {i}: effort {f['effort']!r} not one of {EFFORTS}")
     if f["tracker"] not in TRACKERS:
@@ -346,19 +364,19 @@ def in_scope(f, scope):
 def cmd_init(args):
     p = paths(args.dir)
     os.makedirs(p["issues"], exist_ok=True)
-    if os.path.exists(p["ledger"]):
-        print(f"ledger already exists: {p['ledger']}")
+    if os.path.exists(p["findings"]):
+        print(f"findings file already exists: {p['findings']}")
     else:
-        save(args.dir, empty_ledger())
-        print(f"created {p['ledger']}")
+        save(args.dir, empty_findings())
+        print(f"created {p['findings']}")
 
 
 def cmd_status(args):
     p = paths(args.dir)
     print(f"context: {'yes' if os.path.exists(p['context']) else 'no'} ({p['context']})")
     print(f"inventory: {'yes' if os.path.exists(p['inventory']) else 'no'}")
-    if not os.path.exists(p["ledger"]):
-        print("ledger: none (no audit yet)")
+    if not os.path.exists(p["findings"]):
+        print("findings: none (no audit yet)")
         return
     led = load(args.dir)
     if led["audits"]:
@@ -548,7 +566,7 @@ def cmd_merge(args):
         if diff[key]:
             print(f"\n{label}: {len(diff[key])}")
             for f in diff[key]:
-                print(f"  {f['id']}  {f['severity']:<7} {f['effort']}  {f['title']}")
+                print(f"  {f['id']}  {f['severity']:<7} {f['effort']:<6}  {f['title']}")
     if diff["changed"]:
         print(f"\nSEVERITY/EFFORT CHANGED: {len(diff['changed'])}")
         for f, ch in diff["changed"]:
@@ -648,7 +666,7 @@ def cmd_edit(args):
         value = value.lower() == "true"
     if field == "severity" and value.lower() not in SEVERITIES:
         die(f"severity must be one of {SEVERITIES}", 2)
-    if field == "effort" and value.upper() not in EFFORTS:
+    if field == "effort" and effort_value(value) not in EFFORTS:
         die(f"effort must be one of {EFFORTS}", 2)
     if field == "tracker" and value not in TRACKERS:
         die(f"tracker must be one of {TRACKERS}", 2)
@@ -657,7 +675,7 @@ def cmd_edit(args):
             die(f"risk must be one of {list(RISKS)} or none", 2)
         value = None if value == "none" else value
     if field in ("severity", "effort"):
-        value = value.lower() if field == "severity" else value.upper()
+        value = value.lower() if field == "severity" else effort_value(value)
     old = f.get(field)
     old_path = issue_path(args.dir, f)
     if value is None:
@@ -677,9 +695,9 @@ def cmd_edit(args):
 
 WAVES = [
     ("risk", "Data loss and security", "Findings marked data-loss or security, whatever their effort"),
-    ("quick-wins", "Quick wins", "Blocker, High or Medium with Small effort"),
-    ("high-larger", "High impact, larger", "Blocker or High with Medium or Large effort"),
-    ("medium-larger", "Medium, larger", "Medium with Medium or Large effort"),
+    ("quick-wins", "Quick wins", "Blocker, High or Medium with low effort"),
+    ("high-larger", "High impact, larger", "Blocker or High with medium, high or xhigh effort"),
+    ("medium-larger", "Medium, larger", "Medium with medium, high or xhigh effort"),
     ("low", "Low", "Low severity; deferred unless asked for"),
 ]
 
@@ -689,7 +707,7 @@ def wave_of(f):
         return "risk"
     if f["severity"] == "low":
         return "low"
-    if f["effort"] == "S":
+    if f["effort"] == "low":
         return "quick-wins"
     return "high-larger" if f["severity"] in ("blocker", "high") else "medium-larger"
 
@@ -752,7 +770,7 @@ def effort_mix(items):
 def plan_line(f, n=None):
     mark = {"done": "[x]", "resolved": "[x]", "dismissed": "[-]"}.get(f["status"], "[ ]")
     num = f"{n}. " if n is not None else ""
-    return (f"{num}{mark} {f['id']} · {f['title']} ({area_label(f)} · {f['severity']} · {f['effort']})"
+    return (f"{num}{mark} {f['id']} · {f['title']} ({area_label(f)} · {f['severity']} · effort {f['effort']})"
             + (f" — {f['status']}" if f["status"] not in ("approved", "done") else ""))
 
 
@@ -766,7 +784,7 @@ def render_plan(project, led):
     done = [f for f in items if f["status"] in CLOSED]
     nxt = plan_next(led)
     L = ["# Fix plan", "",
-         "_Rendered by `ledger.py` from `ledger.json`. Change it with `/loose-ends plan`; work it with `/loose-ends next`._", "",
+         "_Rendered by `findings.py` from `findings.json`. Change it with `/loose-ends plan`; work it with `/loose-ends next`._", "",
          f"Accepted {led['plan'].get('created', '?')}. Progress: {len(done)} of {len(items)} closed"
          + (f". Next: {nxt['id']} · {nxt['title']}." if nxt else ". Plan complete."), ""]
     stale = plan_new_since(led)
@@ -809,7 +827,7 @@ def cmd_plan(args):
     if args.next:
         f = plan_next(led)
         if not led.get("plan"):
-            die("no plan; run `ledger.py plan --suggest` and `plan --set` first", 1)
+            die("no plan; run `findings.py plan --suggest` and `plan --set` first", 1)
         if f is None:
             print("plan complete")
             return
@@ -842,7 +860,7 @@ def cmd_plan(args):
         for f in w["items"]:
             n += 1
             total.append(f)
-            print(f"  {n}. {f['id']}  {f['status']:<8} {f['severity']:<7} {f['effort']}  {area_label(f)}: {f['title']}")
+            print(f"  {n}. {f['id']}  {f['status']:<8} {f['severity']:<7} {f['effort']:<6}  {area_label(f)}: {f['title']}")
         if w.get("cut"):
             print(f"  … {w['cut']} more cut by --limit")
     if not total:
@@ -873,8 +891,8 @@ def likely_dupes(rows, threshold=0.25, same_area=False):
     """Pairs of findings that probably describe the same gap, by TF-IDF cosine similarity of their text.
 
     Each audit agent already de-duplicates within its own area, so new findings are compared across areas
-    only (unless same_area); a new finding is compared with every open ledger finding, since a re-audit may
-    name an existing gap with a different key. Rows from the ledger carry an `id`."""
+    only (unless same_area); a new finding is compared with every open finding, since a re-audit may
+    name an existing gap with a different key. Rows from findings.json carry an `id`."""
     counts = [_doc_vector(f, None) for f in rows]
     n = len(rows)
     df = {}
@@ -888,7 +906,7 @@ def likely_dupes(rows, threshold=0.25, same_area=False):
         for j in range(i + 1, n):
             a, b = rows[i], rows[j]
             if a["key"] == b["key"] or (a.get("id") and b.get("id")):
-                continue  # two ledger findings were already reviewed
+                continue  # two stored findings were already reviewed
             if not same_area and not (a.get("id") or b.get("id")) \
                     and a["key"].split(":")[0] == b["key"].split(":")[0]:
                 continue
@@ -904,7 +922,7 @@ def cmd_dupes(args):
     if errs:
         die("invalid findings:\n  " + "\n  ".join(errs), 2)
     rows = list(incoming)
-    if not args.incoming_only and os.path.exists(paths(args.dir)["ledger"]):
+    if not args.incoming_only and os.path.exists(paths(args.dir)["findings"]):
         keys = {f["key"] for f in incoming}
         rows += [f for f in load(args.dir)["findings"] if f["status"] in OPEN and f["key"] not in keys]
     pairs = likely_dupes(rows, args.threshold, args.same_area)
@@ -912,7 +930,7 @@ def cmd_dupes(args):
         print("no likely duplicates")
         return
     print(f"{len(pairs)} pair(s) worth comparing, most alike first. Read both; if they share a root cause,"
-          " keep the finding that names the real need and fold the other in (or reuse the ledger key):")
+          " keep the finding that names the real need and fold the other in (or reuse the stored key):")
     name = lambda f: f.get("id") or f["key"]
     for sim, a, b in pairs:
         print(f"  {sim:.2f}  {name(a)}  <->  {name(b)}\n        {a['title']}\n        {b['title']}")
@@ -953,7 +971,7 @@ def cmd_github(args):
                 and idx[i]["status"] in CLOSED]
         skipped = [i for i in ids if args.ids and idx[i]["status"] not in CLOSED]
         if skipped:
-            print("still open in the ledger, not closed: " + ", ".join(skipped))
+            print("still open in loose-ends, not closed: " + ", ".join(skipped))
         if not rows:
             print("nothing to close")
             return
@@ -1101,7 +1119,7 @@ def sort_key(f):
 
 def quick_wins(led):
     return sorted([f for f in led["findings"] if f["status"] in OPEN
-                   and f["severity"] in ("blocker", "high", "medium") and f["effort"] == "S"], key=sort_key)
+                   and f["severity"] in ("blocker", "high", "medium") and f["effort"] == "low"], key=sort_key)
 
 
 def issue_path(project, f):
@@ -1177,7 +1195,7 @@ def write_issue(project, f):
 
 
 def refresh_issue(project, f, old_path):
-    """Keep an existing issue file in step with the ledger (title changes rename it)."""
+    """Keep an existing issue file in step with findings.json (title changes rename it)."""
     if os.path.exists(old_path):
         os.remove(old_path)
         write_issue(project, f)
@@ -1199,7 +1217,7 @@ def render_report(project, led):
     openf = sorted([f for f in led["findings"] if f["status"] in OPEN], key=sort_key)
     last = led["audits"][-1] if led["audits"] else None
     L = ["# Loose ends report", ""]
-    L.append("_Rendered by `ledger.py` from `ledger.json`; edits here are overwritten. "
+    L.append("_Rendered by `findings.py` from `findings.json`; edits here are overwritten. "
              "Use `/loose-ends approve|dismiss|fix` instead._")
     L.append("")
     if last:
@@ -1241,7 +1259,7 @@ def render_report(project, led):
 
     qw = quick_wins(led)
     if qw:
-        L += ["## Quick wins", "", "Blocker, High or Medium impact with Small effort.", ""] + table(qw) + [""]
+        L += ["## Quick wins", "", "Blocker, High or Medium impact with low effort.", ""] + table(qw) + [""]
 
     L += ["## Findings by severity", ""]
     for s in SEVERITIES:
@@ -1328,7 +1346,7 @@ def render_report(project, led):
 # ---------------------------------------------------------------- cli
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="loose-ends ledger")
+    ap = argparse.ArgumentParser(description="loose-ends findings")
     ap.add_argument("--dir", default=".", help="project directory (default: cwd)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init").set_defaults(fn=cmd_init)
@@ -1344,7 +1362,7 @@ def main(argv=None):
     du.add_argument("files", nargs="+")
     du.add_argument("--threshold", type=float, default=0.25, help="text similarity 0-1 (default 0.25)")
     du.add_argument("--same-area", action="store_true", help="also compare new findings within one area")
-    du.add_argument("--incoming-only", action="store_true", help="don't compare with open ledger findings")
+    du.add_argument("--incoming-only", action="store_true", help="don't compare with open findings")
     du.set_defaults(fn=cmd_dupes)
     m = sub.add_parser("merge")
     m.add_argument("files", nargs="+")
@@ -1405,6 +1423,7 @@ def main(argv=None):
     rp.set_defaults(fn=cmd_report)
     args = ap.parse_args(argv)
     args.dir = os.path.abspath(args.dir)
+    rename_old_file(args.dir)
     AREA_NAMES.update(read_area_names(args.dir))
     args.fn(args)
 

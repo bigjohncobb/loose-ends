@@ -3,7 +3,7 @@
 Title: Failure reason for HTML, PDF and Internet Archive snapshots
 Priority: normal
 Tracker: Feature
-Severity: Medium · Effort: S · Lens: exceptions · Feature: Archiving and assets · Status: approved
+Severity: Medium · Effort: low · Lens: exceptions · Feature: Archiving and assets · Status: approved
 Root cause: complexity-underestimated · Change: ui, api · UI surface: Error and validation state
 
 ## Current behavior

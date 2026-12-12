@@ -2,7 +2,7 @@
 
 The point of view: every place a user is forced to **leave the product to involve another person**, by sharing a screenshot, exporting a CSV, copying a link into Slack or describing a screen in an email. Each exit is mapped as a native collaboration opportunity the product doesn't support yet. The question for every feature, view and entity: what happens when more than one person needs to be involved? If the answer is "they work around it", that workaround is the finding.
 
-`collab` runs the `team` lens (`references/lenses/team.md`, read in full) on every area, with its 7 categories, plus the collaboration-relevant parts of `history` and `notifications`. It uses the same ledger, IDs, approval and `fix`. Skip it, and say so, when CONTEXT.md says the product is single-user by design.
+`collab` runs the `team` lens (`references/lenses/team.md`, read in full) on every area, with its 7 categories, plus the collaboration-relevant parts of `history` and `notifications`. It uses the same findings file, IDs, approval and `fix`. Skip it, and say so, when CONTEXT.md says the product is single-user by design.
 
 ## 1. Scope statement
 State in the reply and at the top of `COLLAB.md`:
