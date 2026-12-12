@@ -145,6 +145,10 @@ Cheaper ways in:
 python3 -m unittest discover -s scripts/tests
 ```
 
+## Author
+
+Built by John Cobb ([johnbcobb.com](https://johnbcobb.com)).
+
 ## License
 
 MIT
