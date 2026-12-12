@@ -1,0 +1,35 @@
+# Severity and effort
+
+## Severity → priority
+| Severity | Priority | Use when | Completeness examples |
+|---|---|---|---|
+| **Blocker** | urgent | It prevents core functionality, risks data loss, or is a security vulnerability | Delete has no confirmation, no soft-delete and no restore on records users can't recreate; an import silently overwrites existing records with no undo; a "remove member" flow leaves them with API access; the only way to do a core job is a direct DB edit by an admin |
+| **High** | high | It significantly degrades the workflow or correctness and has **no workaround** | Users who handle many records a day must act on them one at a time, with no bulk action, export, API or filter-then-act route; a reverse step (reopen, unsend) is impossible, so mistakes need an admin; history needed for disputes doesn't exist |
+| **Medium** | normal | A noticeable problem **with a workaround** (tedious, error-prone or slow) | Export only from the list page, not filtered results; there's an API but no webhooks, so integrators poll; a schedule exists but can't repeat; works on mobile but the key action is hidden in a menu |
+| **Low** | low | Minor polish or a nice-to-have | Duplicate a record (copy and paste works); saved filters; a CSV export missing two columns; history exists but has no diff view |
+
+### Deciding
+1. **Is there a workaround a normal user can do?** If none (only admin or developer intervention), it's High or Blocker. If there's a tedious one, it's Medium. If it's an easy one, it's Low.
+2. **How often, and for how many?** Weight by CONTEXT.md's volumes and roles. An everyday task for the main role is worth one level more than a quarterly task for one admin.
+3. **What does failure cost?** Data loss, security exposure, money, compliance or audit failure pushes it up. Lost minutes don't.
+4. **Blocker is rare.** A completeness audit of a healthy product usually has 0–2. If you have more than ~10% Blockers, you're inflating.
+5. **Apply CONTEXT.md's severity overrides** last. They win.
+
+### Tracker
+- **Feature:** a capability that's missing. Most findings are this.
+- **Bug:** the capability exists but breaks the workflow: bulk delete skips locked records silently, the mobile layout hides the submit button, export truncates at 1,000 rows without saying so.
+- **Support:** the capability exists but users can't find it or it isn't documented, e.g. an API endpoint with no docs, or a feature only reachable by URL. The fix is docs, discoverability or configuration.
+
+## Effort
+Estimate it from the code you read, for a developer who knows the codebase:
+
+| Effort | Meaning | Typical shape |
+|---|---|---|
+| **S** | Hours to ~2 days | It reuses existing pieces: add checkboxes and a batch endpoint over an existing single action; add a CSV export to a list that already has the query; expose an existing service through the API |
+| **M** | ~3 days to 2 weeks | New but contained: a new model or table, a background job, a new UI flow, a permission change across one area |
+| **L** | Over 2 weeks | Cross-cutting: versioning or an audit trail across many entities, a webhook system from scratch, a sharing and permissions model, a native mobile surface |
+
+When the codebase already has the pattern elsewhere (e.g. tickets have bulk actions, invoices don't), say so in the Context section. It is the strongest effort signal and usually means S.
+
+## Quick wins
+Quick wins are open findings that are **Blocker, High or Medium with effort S**. `ledger.py` lists them in `REPORT.md` and `status`. Mention their count in every audit summary.

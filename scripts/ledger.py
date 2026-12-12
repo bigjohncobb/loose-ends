@@ -1,0 +1,733 @@
+#!/usr/bin/env python3
+"""loose-ends ledger: stable IDs, statuses, re-audit diffs, REPORT.md and issue files.
+
+Stdlib only. All state lives in <project>/loose-ends/ledger.json; REPORT.md and
+issues/*.md are rendered from it, so never edit them by hand (edit the ledger
+through this script instead).
+
+Usage:
+  ledger.py init                          create loose-ends/ and an empty ledger
+  ledger.py status                        counts, last audit, context present?
+  ledger.py keys [--feature F] [--lens L] list existing finding keys (reuse them!)
+  ledger.py merge FINDINGS.json           merge an audit's findings, print the diff, render REPORT.md
+  ledger.py approve IDS|all|drafts:SEV    approve drafts and write issue files
+  ledger.py dismiss IDS --reason "..."    won't fix / non-goal; never raised again
+  ledger.py done IDS [--note "..."]       fixed by `fix`; issue file updated
+  ledger.py resolve IDS [--note "..."]    no longer present (fixed elsewhere)
+  ledger.py reopen IDS                    back to draft
+  ledger.py edit ID FIELD VALUE           change severity|effort|tracker|title|feature
+  ledger.py show ID                       print the issue markdown
+  ledger.py report                        re-render REPORT.md
+
+Global option: --dir PROJECT (default: current directory).
+Exit codes: 0 ok, 1 usage/not found, 2 invalid input.
+"""
+import argparse
+import datetime as _dt
+import json
+import os
+import re
+import sys
+
+ROOT = "loose-ends"
+SEVERITIES = ["blocker", "high", "medium", "low"]
+PRIORITY = {"blocker": "urgent", "high": "high", "medium": "normal", "low": "low"}
+EFFORTS = ["S", "M", "L"]
+TRACKERS = ["Bug", "Feature", "Support"]
+LENSES = ["bulk", "recurring", "team", "lifecycle", "import-export", "undo", "api",
+          "exceptions", "presets", "history", "self-serve", "mobile",
+          "keyboard", "search", "notifications", "customization", "scale", "surface", "adjacent", "serendipity"]
+# lenses a full `audit` runs by default; serendipity is opt-in (its own command or lens=serendipity)
+DEFAULT_LENSES = [l for l in LENSES if l != "serendipity"]
+ROOT_CAUSES = ["intentional-scope", "admin-only", "tech-debt", "never-considered",
+               "complexity-underestimated", "unknown"]
+CHANGE_TYPES = ["ui", "api", "computation", "permissions", "architecture"]
+# what users reach for instead (the `workaround` field)
+WORKAROUND_TOOLS = {
+    "spreadsheet": "Spreadsheets (export, filter, analyze, bulk-edit, re-import)",
+    "automation-glue": "Zapier, Make, n8n or similar glue", "copy-paste": "Copy-paste between records or tools",
+    "screenshot": "Screenshots and screen recordings", "external-docs": "External docs (Notion, Google Docs, Word)",
+    "calendar": "Calendar and reminder tools", "email-chat": "Email and chat threads",
+    "manual-reporting": "Hand-built reports", "shared-credentials": "Shared logins or duplicate accounts",
+    "browser-extension": "Browser extensions and bookmarklets", "support-ticket": "Support tickets",
+    "re-creation": "Re-entering or rebuilding from scratch", "script": "Custom scripts and scheduled jobs",
+    "meeting": "Meetings and walk-throughs", "other": "Other"}
+# report groupings for the `power`, `surface`, `serendipity` and `collab` commands, in report order
+GROUPS = {
+    "power": {"heading": "Power user findings by category", "label": "Power user",
+              "file": "POWER.md", "what": "Readiness profile and capability inventory",
+              "categories": ["speed-keyboard", "bulk-scale", "customization", "api", "import-export",
+                             "notifications", "search-filtering", "collaboration", "performance"]},
+    "surface": {"heading": "UI surface findings by category", "label": "UI surface",
+                "file": "SURFACE.md", "what": "Surface gap profile and backend data inventory",
+                "categories": ["fields", "system-state", "account", "configuration", "relationships",
+                               "errors", "audit-trail", "communication", "usage"]},
+    "collab": {"heading": "Collaboration exits by category", "label": "Collaboration",
+               "file": "COLLAB.md", "what": "Collaboration boundary map",
+               "categories": ["sharing", "conversation", "assignment", "approvals", "access-model",
+                              "concurrency", "collab-activity"]},
+    "serendipity": {"heading": "Serendipity opportunities by dimension", "label": "Serendipity",
+                    "file": "SERENDIPITY.md", "what": "Discovery surface inventory",
+                    "categories": ["discovery-architecture", "transitional", "filter-bubble", "ambient-social",
+                                   "content-serendipity", "interaction", "discovery-measurement"]},
+}
+CATEGORIES = [c for g in GROUPS.values() for c in g["categories"]]
+CATEGORY_GROUP = {c: k for k, g in GROUPS.items() for c in g["categories"]}
+CATEGORY_NAMES = {
+    "fields": "Data model fields with no UI representation", "system-state": "System state and health",
+    "account": "User account and profile data", "configuration": "Configuration and settings",
+    "relationships": "Relationship and association data", "errors": "Error and validation state",
+    "audit-trail": "History and audit trail", "communication": "Notifications and communication state",
+    "usage": "Performance and usage data",
+    "discovery-architecture": "Discovery architecture", "transitional": "Contextual and transitional serendipity",
+    "filter-bubble": "Personalization without the filter bubble", "ambient-social": "Social and ambient serendipity",
+    "content-serendipity": "Content and item serendipity", "interaction": "Interface and interaction serendipity",
+    "discovery-measurement": "Measurement and serendipity infrastructure",
+    "sharing": "Sharing, guest access and live views", "conversation": "Comments, annotations and mentions",
+    "assignment": "Assignment, ownership and delegation", "approvals": "Approval and review flows",
+    "access-model": "Permission and data ownership model", "concurrency": "Concurrent editing and presence",
+    "collab-activity": "Activity and catch-up visibility",
+    "speed-keyboard": "Speed and keyboard efficiency", "bulk-scale": "Bulk operations and scale",
+    "customization": "Customization and configuration", "api": "API and programmatic access",
+    "import-export": "Import, export and data portability", "notifications": "Notification and alert control",
+    "search-filtering": "Advanced search and filtering", "collaboration": "Collaboration at power user scale",
+    "performance": "Performance at power user volume"}
+OPEN = ("draft", "approved")
+CLOSED = ("done", "resolved", "dismissed")
+REQUIRED = ["key", "title", "feature", "lens", "severity", "effort", "tracker",
+            "current", "expected", "context", "scope", "done", "root_cause", "change_type"]
+KEY_RE = re.compile(r"^[a-z0-9][a-z0-9-]*:[a-z-]+:[a-z0-9][a-z0-9-]*$")
+
+
+# ---------------------------------------------------------------- storage
+
+def paths(project):
+    base = os.path.join(project, ROOT)
+    return {
+        "base": base,
+        "ledger": os.path.join(base, "ledger.json"),
+        "report": os.path.join(base, "REPORT.md"),
+        "issues": os.path.join(base, "issues"),
+        "context": os.path.join(base, "CONTEXT.md"),
+        "inventory": os.path.join(base, "inventory.md"),
+    }
+
+
+def empty_ledger():
+    return {"version": 1, "next_id": 1, "audits": [], "findings": []}
+
+
+def load(project, must_exist=True):
+    p = paths(project)["ledger"]
+    if not os.path.exists(p):
+        if must_exist:
+            die(f"no ledger at {p}; run `ledger.py init` (or an audit) first", 1)
+        return empty_ledger()
+    with open(p, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def save(project, led):
+    p = paths(project)
+    os.makedirs(p["base"], exist_ok=True)
+    tmp = p["ledger"] + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(led, fh, indent=2, ensure_ascii=False)
+        fh.write("\n")
+    os.replace(tmp, p["ledger"])
+
+
+def die(msg, code=1):
+    print(f"error: {msg}", file=sys.stderr)
+    sys.exit(code)
+
+
+def today():
+    return _dt.date.today().isoformat()
+
+
+def slug(text, n=50):
+    s = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    return s[:n].rstrip("-") or "issue"
+
+
+def by_id(led):
+    return {f["id"]: f for f in led["findings"]}
+
+
+def resolve_ids(led, spec):
+    """IDS: comma/space list of LE-7, 7, 007; `all` = all drafts; `drafts:high` = drafts of that severity or worse."""
+    idx = by_id(led)
+    tokens = [t for t in re.split(r"[,\s]+", " ".join(spec)) if t]
+    out = []
+    for t in tokens:
+        tl = t.lower()
+        if tl == "all":
+            out += [f["id"] for f in led["findings"] if f["status"] == "draft"]
+            continue
+        if tl.startswith("drafts:"):
+            sev = tl.split(":", 1)[1]
+            if sev not in SEVERITIES:
+                die(f"unknown severity in {t}", 1)
+            cut = SEVERITIES.index(sev)
+            out += [f["id"] for f in led["findings"]
+                    if f["status"] == "draft" and SEVERITIES.index(f["severity"]) <= cut]
+            continue
+        m = re.match(r"^(?:le-?)?0*(\d+)$", tl)
+        if not m:
+            die(f"not an ID: {t}", 1)
+        fid = f"LE-{int(m.group(1)):03d}"
+        if fid not in idx:
+            die(f"no finding {fid}", 1)
+        out.append(fid)
+    seen = set()
+    return [i for i in out if not (i in seen or seen.add(i))]
+
+
+# ---------------------------------------------------------------- validation
+
+def validate_finding(f, i):
+    errs = []
+    for k in REQUIRED:
+        if k not in f or f[k] in (None, "", []):
+            errs.append(f"finding {i}: missing {k}")
+    if errs:
+        return errs
+    if not KEY_RE.match(f["key"]):
+        errs.append(f"finding {i}: key {f['key']!r} must be feature-slug:lens:capability-slug (lowercase)")
+    elif f["key"].split(":")[1] != f["lens"]:
+        errs.append(f"finding {i}: key lens part does not match lens {f['lens']!r}")
+    if f["lens"] not in LENSES:
+        errs.append(f"finding {i}: lens {f['lens']!r} not one of {LENSES}")
+    f["severity"] = str(f["severity"]).lower()
+    if f["severity"] not in SEVERITIES:
+        errs.append(f"finding {i}: severity {f['severity']!r} not one of {SEVERITIES}")
+    f["effort"] = str(f["effort"]).upper()
+    if f["effort"] not in EFFORTS:
+        errs.append(f"finding {i}: effort {f['effort']!r} not one of {EFFORTS}")
+    if f["tracker"] not in TRACKERS:
+        errs.append(f"finding {i}: tracker {f['tracker']!r} not one of {TRACKERS}")
+    if not isinstance(f["done"], list):
+        errs.append(f"finding {i}: done must be a list of acceptance criteria")
+    if not f.get("evidence"):
+        errs.append(f"finding {i}: evidence must cite at least one file:line or UI observation")
+    if f["root_cause"] not in ROOT_CAUSES:
+        errs.append(f"finding {i}: root_cause {f['root_cause']!r} not one of {ROOT_CAUSES}")
+    ct = f["change_type"]
+    if isinstance(ct, str):
+        ct = f["change_type"] = [ct]
+    bad = [c for c in ct if c not in CHANGE_TYPES]
+    if bad:
+        errs.append(f"finding {i}: change_type {bad} not in {CHANGE_TYPES}")
+    if "category" in f and f["category"] not in CATEGORIES:
+        errs.append(f"finding {i}: category {f['category']!r} not one of {CATEGORIES}")
+    if "instances" in f and not isinstance(f["instances"], list):
+        errs.append(f"finding {i}: instances must be a list")
+    w = f.get("workaround")
+    if w is not None:
+        if not isinstance(w, dict) or w.get("tool") not in WORKAROUND_TOOLS or not w.get("description"):
+            errs.append(f"finding {i}: workaround must be {{tool: one of {list(WORKAROUND_TOOLS)}, "
+                        f"description: str, load_bearing: bool}}")
+        elif not isinstance(w.get("load_bearing", False), bool):
+            errs.append(f"finding {i}: workaround.load_bearing must be true or false")
+    if "verified" in f and not isinstance(f["verified"], bool):
+        errs.append(f"finding {i}: verified must be true or false")
+    return errs
+
+
+def in_scope(f, scope):
+    feats = [s.lower() for s in scope.get("features", ["*"])]
+    lenses = scope.get("lenses", DEFAULT_LENSES)
+    if "*" in lenses:
+        lenses = DEFAULT_LENSES
+    feat_ok = "*" in feats or f["feature"].lower() in feats or f["key"].split(":")[0] in feats
+    return feat_ok and f["lens"] in lenses
+
+
+# ---------------------------------------------------------------- commands
+
+def cmd_init(args):
+    p = paths(args.dir)
+    os.makedirs(p["issues"], exist_ok=True)
+    if os.path.exists(p["ledger"]):
+        print(f"ledger already exists: {p['ledger']}")
+    else:
+        save(args.dir, empty_ledger())
+        print(f"created {p['ledger']}")
+
+
+def cmd_status(args):
+    p = paths(args.dir)
+    print(f"context: {'yes' if os.path.exists(p['context']) else 'no'} ({p['context']})")
+    print(f"inventory: {'yes' if os.path.exists(p['inventory']) else 'no'}")
+    if not os.path.exists(p["ledger"]):
+        print("ledger: none (no audit yet)")
+        return
+    led = load(args.dir)
+    if led["audits"]:
+        a = led["audits"][-1]
+        print(f"last audit: #{a['n']} on {a['date']} ({describe_scope(a['scope'])})"
+              + (f" at {a['commit']}" if a.get("commit") else ""))
+    else:
+        print("last audit: none")
+    counts = {s: 0 for s in ("draft", "approved", "done", "resolved", "dismissed")}
+    sev = {s: 0 for s in SEVERITIES}
+    for f in led["findings"]:
+        counts[f["status"]] += 1
+        if f["status"] in OPEN:
+            sev[f["severity"]] += 1
+    print("open by severity: " + ", ".join(f"{k} {v}" for k, v in sev.items()))
+    print("by status: " + ", ".join(f"{k} {v}" for k, v in counts.items()))
+    qw = quick_wins(led)
+    print(f"quick wins: {len(qw)}" + (f" ({', '.join(f['id'] for f in qw[:8])})" if qw else ""))
+
+
+def cmd_keys(args):
+    led = load(args.dir, must_exist=False)
+    for f in led["findings"]:
+        if args.feature and args.feature.lower() not in (f["feature"].lower(), f["key"].split(":")[0]):
+            continue
+        if args.lens and f["lens"] != args.lens:
+            continue
+        print(f"{f['id']}\t{f['status']}\t{f['key']}\t{f['title']}")
+
+
+def cmd_merge(args):
+    try:
+        with open(args.file, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, json.JSONDecodeError) as e:
+        die(f"cannot read {args.file}: {e}", 2)
+    if isinstance(data, list):
+        data = {"findings": data}
+    scope = data.get("scope") or {"features": ["*"], "lenses": DEFAULT_LENSES}
+    scope.setdefault("features", ["*"])
+    scope.setdefault("lenses", DEFAULT_LENSES)
+    incoming = data.get("findings", [])
+    errs = []
+    for i, f in enumerate(incoming):
+        errs += validate_finding(f, i)
+    keys = [f.get("key") for f in incoming]
+    dups = sorted({k for k in keys if keys.count(k) > 1})
+    if dups:
+        errs.append("duplicate keys in input (merge them first): " + ", ".join(dups))
+    if errs:
+        die("invalid findings, nothing merged:\n  " + "\n  ".join(errs), 2)
+
+    led = load(args.dir, must_exist=False)
+    n = len(led["audits"]) + 1
+    led["audits"].append({"n": n, "date": data.get("date") or today(), "scope": scope,
+                          "commit": data.get("commit"), "note": data.get("note")})
+    existing = {f["key"]: f for f in led["findings"]}
+    diff = {"new": [], "still_open": [], "reopened": [], "suppressed": [], "changed": [], "not_refound": []}
+    seen = set()
+    for f in incoming:
+        seen.add(f["key"])
+        old = existing.get(f["key"])
+        if old is None:
+            rec = dict(f)
+            rec.update(id=f"LE-{led['next_id']:03d}", status="draft", first_seen=n, last_seen=n,
+                       history=[{"audit": n, "date": today(), "event": "found"}])
+            led["next_id"] += 1
+            led["findings"].append(rec)
+            diff["new"].append(rec)
+            continue
+        old["last_seen"] = n
+        if old["status"] == "dismissed":
+            diff["suppressed"].append(old)
+            continue
+        if old["status"] in ("done", "resolved"):
+            keep = {k: old[k] for k in ("id", "first_seen", "history")}
+            old.clear()
+            old.update(f)
+            old.update(keep, status="draft", last_seen=n, regressed=True)
+            old["history"].append({"audit": n, "date": today(), "event": "reopened (found again)"})
+            diff["reopened"].append(old)
+            continue
+        if old["severity"] != f["severity"] or old["effort"] != f["effort"]:
+            diff["changed"].append((old, f"{old['severity']}/{old['effort']} -> {f['severity']}/{f['effort']}"))
+        if old["status"] == "draft":
+            # drafts take the fresher wording; approved issues keep their filed text
+            for k in REQUIRED + ["evidence", "confirmed_in_ui", "confidence", "verified", "instances", "workaround",
+                                 "category", "interpretations"]:
+                if k in f and k != "key":
+                    old[k] = f[k]
+        else:
+            old["evidence"] = f.get("evidence", old.get("evidence"))
+        old.pop("not_refound_in", None)
+        diff["still_open"].append(old)
+    for f in led["findings"]:
+        if f["status"] in OPEN and f["key"] not in seen and in_scope(f, scope):
+            f["not_refound_in"] = n
+            diff["not_refound"].append(f)
+    led["audits"][-1]["summary"] = {k: len(v) for k, v in diff.items()}
+    save(args.dir, led)
+    render_report(args.dir, led)
+
+    print(f"audit #{n} merged ({describe_scope(scope)})")
+    for label, key in [("NEW", "new"), ("REOPENED (regressions)", "reopened"), ("STILL OPEN", "still_open"),
+                       ("SUPPRESSED (dismissed earlier)", "suppressed")]:
+        if diff[key]:
+            print(f"\n{label}: {len(diff[key])}")
+            for f in diff[key]:
+                print(f"  {f['id']}  {f['severity']:<7} {f['effort']}  {f['title']}")
+    if diff["changed"]:
+        print(f"\nSEVERITY/EFFORT CHANGED: {len(diff['changed'])}")
+        for f, ch in diff["changed"]:
+            print(f"  {f['id']}  {ch}  {f['title']}")
+    if diff["not_refound"]:
+        print(f"\nNOT RE-FOUND (check the code, then `resolve` or keep): {len(diff['not_refound'])}")
+        for f in diff["not_refound"]:
+            print(f"  {f['id']}  {f['status']:<8} {f['key']}  {f['title']}")
+    print(f"\nreport: {paths(args.dir)['report']}")
+
+
+def set_status(args, ids, status, event, note=None):
+    led = load(args.dir)
+    idx = by_id(led)
+    n = len(led["audits"])
+    for fid in ids:
+        f = idx[fid]
+        f["status"] = status
+        f.pop("not_refound_in", None)
+        if status == "dismissed":
+            f["dismiss_reason"] = note
+        f["history"].append({"audit": n, "date": today(), "event": event + (f": {note}" if note else "")})
+        if status in ("approved", "done") or os.path.exists(issue_path(args.dir, f)):
+            write_issue(args.dir, f)
+        print(f"{fid} -> {status}  {f['title']}")
+    save(args.dir, led)
+    render_report(args.dir, led)
+
+
+def cmd_approve(args):
+    led = load(args.dir)
+    ids = resolve_ids(led, args.ids)
+    idx = by_id(led)
+    bad = [i for i in ids if idx[i]["status"] != "draft"]
+    if bad:
+        die("only drafts can be approved; not drafts: " + ", ".join(f"{i} ({idx[i]['status']})" for i in bad), 1)
+    if not ids:
+        print("nothing to approve")
+        return
+    set_status(args, ids, "approved", "approved")
+    print(f"issue files: {paths(args.dir)['issues']}")
+
+
+def cmd_dismiss(args):
+    led = load(args.dir)
+    set_status(args, resolve_ids(led, args.ids), "dismissed", "dismissed", args.reason)
+
+
+def cmd_done(args):
+    led = load(args.dir)
+    set_status(args, resolve_ids(led, args.ids), "done", "done", args.note)
+
+
+def cmd_resolve(args):
+    led = load(args.dir)
+    set_status(args, resolve_ids(led, args.ids), "resolved", "resolved", args.note)
+
+
+def cmd_reopen(args):
+    led = load(args.dir)
+    set_status(args, resolve_ids(led, args.ids), "draft", "reopened")
+
+
+def cmd_edit(args):
+    led = load(args.dir)
+    fid = resolve_ids(led, [args.id])[0]
+    f = by_id(led)[fid]
+    field, value = args.field, args.value
+    if field == "severity" and value.lower() not in SEVERITIES:
+        die(f"severity must be one of {SEVERITIES}", 2)
+    if field == "effort" and value.upper() not in EFFORTS:
+        die(f"effort must be one of {EFFORTS}", 2)
+    if field == "tracker" and value not in TRACKERS:
+        die(f"tracker must be one of {TRACKERS}", 2)
+    value = value.lower() if field == "severity" else value.upper() if field == "effort" else value
+    old = f.get(field)
+    old_path = issue_path(args.dir, f)
+    f[field] = value
+    f["history"].append({"audit": len(led["audits"]), "date": today(), "event": f"edit {field}: {old} -> {value}"})
+    if os.path.exists(old_path):
+        os.remove(old_path)
+        write_issue(args.dir, f)
+    save(args.dir, led)
+    render_report(args.dir, led)
+    print(f"{fid} {field}: {old} -> {value}")
+
+
+def cmd_show(args):
+    led = load(args.dir)
+    fid = resolve_ids(led, [args.id])[0]
+    print(issue_markdown(by_id(led)[fid]))
+
+
+def cmd_report(args):
+    led = load(args.dir)
+    render_report(args.dir, led)
+    print(paths(args.dir)["report"])
+
+
+# ---------------------------------------------------------------- rendering
+
+def describe_scope(scope):
+    feats = scope.get("features", ["*"])
+    lenses = scope.get("lenses", DEFAULT_LENSES)
+    f = "all features" if "*" in feats else "features: " + ", ".join(feats)
+    if sorted(lenses) == sorted(LENSES):
+        l = "all lenses incl. serendipity"
+    elif "*" in lenses or sorted(lenses) == sorted(DEFAULT_LENSES):
+        l = "all core lenses"
+    else:
+        l = "lenses: " + ", ".join(lenses)
+    return f"{f}; {l}"
+
+
+def sort_key(f):
+    return (SEVERITIES.index(f["severity"]), EFFORTS.index(f["effort"]), f["id"])
+
+
+def quick_wins(led):
+    return sorted([f for f in led["findings"] if f["status"] in OPEN
+                   and f["severity"] in ("blocker", "high", "medium") and f["effort"] == "S"], key=sort_key)
+
+
+def issue_path(project, f):
+    return os.path.join(paths(project)["issues"], f"{f['id']}-{slug(f['title'])}.md")
+
+
+def evidence_lines(f):
+    out = []
+    for e in f.get("evidence", []):
+        if isinstance(e, dict):
+            loc = e.get("file") or e.get("ui") or ""
+            note = e.get("note", "")
+            out.append(f"- `{loc}`" + (f": {note}" if note else "") if e.get("file") else f"- UI: {loc}" + (f": {note}" if note else ""))
+        else:
+            out.append(f"- {e}")
+    return out
+
+
+def issue_markdown(f):
+    done_box = "x" if f["status"] == "done" else " "
+    meta = (f"Severity: {f['severity'].capitalize()} · Effort: {f['effort']} · Lens: {f['lens']} · "
+            f"Feature: {f['feature']} · Status: {f['status']}")
+    if f.get("regressed"):
+        meta += " · Regressed"
+    if f.get("confirmed_in_ui"):
+        meta += " · Confirmed in UI"
+    if f.get("verified") is False:
+        meta += " · UNVERIFIED"
+    why = f"Root cause: {f.get('root_cause', 'unknown')} · Change: {', '.join(f.get('change_type') or [])}"
+    if f.get("category"):
+        why += f" · {GROUPS[CATEGORY_GROUP[f['category']]]['label']}: {CATEGORY_NAMES[f['category']]}"
+    lines = [
+        f"# {f['id']} · {f['title']}", "",
+        f"Title: {f['title']}",
+        f"Priority: {PRIORITY[f['severity']]}",
+        f"Tracker: {f['tracker']}",
+        meta, why, "",
+        "## Current behavior", f["current"].strip(), "",
+        "## Expected behavior", f["expected"].strip(), "",
+        "## Context", f["context"].strip(), "",
+    ]
+    ev = evidence_lines(f)
+    if ev:
+        lines += ["Evidence:"] + ev + [""]
+    w = f.get("workaround")
+    if w:
+        lines += [f"Workaround today: {WORKAROUND_TOOLS[w['tool']]}: {w['description'].strip()}"
+                  + (" **Load-bearing**: retiring it needs a migration plan." if w.get("load_bearing") else ""), ""]
+    if f.get("instances"):
+        lines += ["Instances (same root cause):"] + [f"- {x}" for x in f["instances"]] + [""]
+    if f.get("interpretations"):
+        lines += ["Other readings: " + f["interpretations"].strip(), ""]
+    if f.get("verified") is False:
+        lines += ["Unverified: absence could not be confirmed from the code; check before building.", ""]
+    lines += ["## Scope", f["scope"].strip(), "", "## What Done Looks Like"]
+    lines += [f"- [{done_box}] {c}" for c in f["done"]]
+    if f.get("dismiss_reason") and f["status"] == "dismissed":
+        lines += ["", f"Dismissed: {f['dismiss_reason']}"]
+    lines += ["", f"<!-- loose-ends key: {f['key']} -->", ""]
+    return "\n".join(lines)
+
+
+def write_issue(project, f):
+    p = paths(project)
+    os.makedirs(p["issues"], exist_ok=True)
+    with open(issue_path(project, f), "w", encoding="utf-8") as fh:
+        fh.write(issue_markdown(f))
+
+
+def table(rows):
+    out = ["| ID | Title | Feature | Lens | Effort | Status |", "|---|---|---|---|---|---|"]
+    for f in rows:
+        title = (f["title"].replace("|", "\\|") + (" (regressed)" if f.get("regressed") else "")
+                 + (" (unverified)" if f.get("verified") is False else ""))
+        out.append(f"| {f['id']} | {title} | {f['feature']} | {f['lens']} | {f['effort']} | {f['status']} |")
+    return out
+
+
+def render_report(project, led):
+    p = paths(project)
+    os.makedirs(p["base"], exist_ok=True)
+    openf = sorted([f for f in led["findings"] if f["status"] in OPEN], key=sort_key)
+    last = led["audits"][-1] if led["audits"] else None
+    L = ["# Loose ends report", ""]
+    L.append("_Rendered by `ledger.py` from `ledger.json`; edits here are overwritten. "
+             "Use `/loose-ends approve|dismiss|fix` instead._")
+    L.append("")
+    if last:
+        L.append(f"Last audit: #{last['n']} on {last['date']}, {describe_scope(last['scope'])}"
+                 + (f", commit `{last['commit']}`" if last.get("commit") else "") + ".")
+        L.append("")
+
+    L += ["## Summary", "", "| Severity | Open | Draft | Approved |", "|---|---|---|---|"]
+    for s in SEVERITIES:
+        o = [f for f in openf if f["severity"] == s]
+        L.append(f"| {s.capitalize()} | {len(o)} | {sum(f['status'] == 'draft' for f in o)} | "
+                 f"{sum(f['status'] == 'approved' for f in o)} |")
+    L.append(f"| **Total** | **{len(openf)}** | **{sum(f['status'] == 'draft' for f in openf)}** | "
+             f"**{sum(f['status'] == 'approved' for f in openf)}** |")
+    closed = {s: sum(f["status"] == s for f in led["findings"]) for s in CLOSED}
+    L += ["", "Closed: " + ", ".join(f"{v} {k}" for k, v in closed.items()) + ".", ""]
+
+    if last and last.get("summary") and len(led["audits"]) > 1:
+        s = last["summary"]
+        L += ["## Since the previous audit", "",
+              f"- New: {s.get('new', 0)}", f"- Reopened (regressions): {s.get('reopened', 0)}",
+              f"- Still open: {s.get('still_open', 0)}",
+              f"- Not re-found, to check: {s.get('not_refound', 0)}",
+              f"- Suppressed because dismissed earlier: {s.get('suppressed', 0)}", ""]
+    stale = [f for f in openf if f.get("not_refound_in")]
+    if stale:
+        L += ["### Not re-found in the last audit", "",
+              "Check each in the code; `resolve` it if the gap is gone, keep it if the audit missed it.", ""]
+        L += table(stale) + [""]
+
+    qw = quick_wins(led)
+    if qw:
+        L += ["## Quick wins", "", "Blocker, High or Medium impact with Small effort.", ""] + table(qw) + [""]
+
+    L += ["## Findings by severity", ""]
+    for s in SEVERITIES:
+        rows = [f for f in openf if f["severity"] == s]
+        L.append(f"### {s.capitalize()} ({len(rows)})")
+        L.append("")
+        L += (table(rows) if rows else ["None."]) + [""]
+
+    worked = [f for f in openf if f.get("workaround")]
+    if worked:
+        L += ["## Findings by workaround", "",
+              "What users reach for today instead. Each is demand that already exists.", ""]
+        for tool, name in WORKAROUND_TOOLS.items():
+            rows = [f for f in worked if f["workaround"]["tool"] == tool]
+            if rows:
+                lb = sum(bool(f["workaround"].get("load_bearing")) for f in rows)
+                L += [f"### {name} ({len(rows)}" + (f", {lb} load-bearing" if lb else "") + ")", ""]
+                L += table(rows) + [""]
+
+    for g in GROUPS.values():
+        grouped = [f for f in openf if f.get("category") in g["categories"]]
+        if not grouped:
+            continue
+        L += [f"## {g['heading']}", ""]
+        for c in g["categories"]:
+            rows = [f for f in grouped if f["category"] == c]
+            if rows:
+                L += [f"### {CATEGORY_NAMES[c]} ({len(rows)})", ""] + table(rows) + [""]
+        L += [f"{g['what']}: `{g['file']}`.", ""]
+
+    lens_counts = {}
+    for f in openf:
+        lens_counts[f["lens"]] = lens_counts.get(f["lens"], 0) + 1
+    if lens_counts:
+        L += ["## Open findings by lens", "", "| Lens | Open |", "|---|---|"]
+        for lens in LENSES:
+            if lens in lens_counts:
+                L.append(f"| {lens} | {lens_counts[lens]} |")
+        L.append("")
+
+    drafts = [f for f in openf if f["status"] == "draft"]
+    if drafts:
+        L += ["## Draft issues for review", "",
+              "Approve with `/loose-ends approve LE-001,LE-004` (or `all`, or `drafts:high`); "
+              "dismiss with `/loose-ends dismiss LE-002 \"reason\"`.", ""]
+        for f in drafts:
+            body = issue_markdown(f).replace(f"# {f['id']} ·", f"### {f['id']} ·", 1)
+            body = re.sub(r"^## ", "#### ", body, flags=re.M)
+            L += [body.rstrip(), "", "---", ""]
+
+    approved = [f for f in openf if f["status"] == "approved"]
+    if approved:
+        L += ["## Approved issues", ""]
+        for f in approved:
+            L.append(f"- [{f['id']} · {f['title']}](issues/{os.path.basename(issue_path(project, f))})")
+        L.append("")
+
+    gone = sorted([f for f in led["findings"] if f["status"] in CLOSED], key=lambda f: f["id"])
+    if gone:
+        L += ["## Closed", "", "| ID | Title | Status | Note |", "|---|---|---|---|"]
+        for f in gone:
+            note = f.get("dismiss_reason") if f["status"] == "dismissed" else (f["history"][-1]["event"] if f.get("history") else "")
+            L.append(f"| {f['id']} | {f['title'].replace('|', '/')} | {f['status']} | {(note or '').replace('|', '/')} |")
+        L.append("")
+
+    if led["audits"]:
+        L += ["## Audit history", "", "| # | Date | Scope | New | Reopened | Not re-found |", "|---|---|---|---|---|---|"]
+        for a in led["audits"]:
+            s = a.get("summary", {})
+            L.append(f"| {a['n']} | {a['date']} | {describe_scope(a['scope'])} | {s.get('new', 0)} | "
+                     f"{s.get('reopened', 0)} | {s.get('not_refound', 0)} |")
+        L.append("")
+
+    with open(p["report"], "w", encoding="utf-8") as fh:
+        fh.write("\n".join(L))
+
+
+# ---------------------------------------------------------------- cli
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="loose-ends ledger")
+    ap.add_argument("--dir", default=".", help="project directory (default: cwd)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("init").set_defaults(fn=cmd_init)
+    sub.add_parser("status").set_defaults(fn=cmd_status)
+    k = sub.add_parser("keys")
+    k.add_argument("--feature")
+    k.add_argument("--lens")
+    k.set_defaults(fn=cmd_keys)
+    m = sub.add_parser("merge")
+    m.add_argument("file")
+    m.set_defaults(fn=cmd_merge)
+    for name, fn in [("approve", cmd_approve), ("reopen", cmd_reopen)]:
+        s = sub.add_parser(name)
+        s.add_argument("ids", nargs="+")
+        s.set_defaults(fn=fn)
+    d = sub.add_parser("dismiss")
+    d.add_argument("ids", nargs="+")
+    d.add_argument("--reason", required=True)
+    d.set_defaults(fn=cmd_dismiss)
+    for name, fn in [("done", cmd_done), ("resolve", cmd_resolve)]:
+        s = sub.add_parser(name)
+        s.add_argument("ids", nargs="+")
+        s.add_argument("--note")
+        s.set_defaults(fn=fn)
+    e = sub.add_parser("edit")
+    e.add_argument("id")
+    e.add_argument("field", choices=["severity", "effort", "tracker", "title", "feature"])
+    e.add_argument("value")
+    e.set_defaults(fn=cmd_edit)
+    sh = sub.add_parser("show")
+    sh.add_argument("id")
+    sh.set_defaults(fn=cmd_show)
+    sub.add_parser("report").set_defaults(fn=cmd_report)
+    args = ap.parse_args(argv)
+    args.dir = os.path.abspath(args.dir)
+    args.fn(args)
+
+
+if __name__ == "__main__":
+    main()
