@@ -37,7 +37,7 @@ Which parts of the system are affected: files, modules, user flows, roles, platf
 {
   "key": "billing:bulk:archive-invoices",
   "title": "Bulk archive for invoices",
-  "feature": "Billing",
+  "feature": "billing",
   "lens": "bulk",
   "severity": "high",
   "effort": "S",
@@ -57,6 +57,7 @@ Which parts of the system are affected: files, modules, user flows, roles, platf
   "instances": [],
   "interpretations": "",
   "category": "bulk-scale",
+  "risk": "data-loss",
   "workaround": {"tool": "spreadsheet", "description": "Export, filter in Excel, archive one by one.", "load_bearing": false},
   "confirmed_in_ui": false,
   "confidence": "high"
@@ -66,13 +67,15 @@ Which parts of the system are affected: files, modules, user flows, roles, platf
 | Field | Rule |
 |---|---|
 | `key` | `<area-slug>:<lens>:<capability-slug>`, lowercase kebab-case. **Reuse an existing key** (from `ledger.py keys`) for the same gap. A new key means a new ID. Name the capability, not the wording: `archive-invoices`, not `cannot-archive-many-invoices-at-once` |
+| `feature` | Optional: the area slug, the key's first part. The script always sets it from the key; the report shows the area's name from `inventory.md` |
 | `lens` | One of: bulk, recurring, team, lifecycle, import-export, undo, api, exceptions, presets, history, self-serve, mobile, keyboard, search, notifications, customization, scale, surface, adjacent, serendipity. It must match the key's middle part |
 | `root_cause` | Required. `intentional-scope` (a product decision; usually means drop it, or file it as Low with the reading stated), `admin-only` (exists, but only operators can see or do it), `tech-debt` (built partially or the old way), `never-considered`, `complexity-underestimated` (attempted but stopped short), `unknown` |
 | `change_type` | Required, a list of one or more of `ui`, `api`, `computation`, `permissions`, `architecture`. What the fix needs: a UI change, an API addition, a new computation or aggregation, a permission system change, or a fundamental architectural addition |
 | `verified` | Default `true`. `false` when the code couldn't confirm the capability is absent rather than just hard to find (e.g. it might come from a service or config you can't see). The report and issue mark it UNVERIFIED |
 | `instances` | Optional list. When one root cause explains many gaps, file one finding and list each place here |
 | `interpretations` | Optional. When the gap has more than one valid reading (intentional simplification, power user gap, missing feature, technical constraint), give the other readings here instead of silently picking the most alarming one |
-| `category` | Only for `power` findings (the categories in `references/power.md` §1) `surface` findings (the categories in `references/lenses/surface.md`) `serendipity` findings (the dimensions in `references/lenses/serendipity.md`) and `collab` findings (the categories in `references/lenses/team.md`) |
+| `category` | Set it when the command you're running has categories, on every finding it reports, whatever the finding's lens: `power` (`references/power.md` §1), `surface` (`references/lenses/surface.md`), `collab` (`references/lenses/team.md`), `serendipity` (dimensions in `references/lenses/serendipity.md`). Leave it out in a regular audit. The ledger keeps one category per command, so a finding re-found by `power` and by `surface` appears in both report sections |
+| `risk` | Optional: `data-loss` or `security` when the gap can lose user data (hard delete, silent overwrite) or expose it (a credential users can't revoke). `plan` puts these first whatever their effort. It doesn't change the severity rules |
 | `workaround` | Optional, encouraged: `{tool, description, load_bearing}`. What users reach for instead today; tools and rules in `references/workarounds.md` §1 |
 | `severity` / `effort` / `tracker` | Per `references/severity.md` |
 | `done` | A list of 2–6 testable criteria |

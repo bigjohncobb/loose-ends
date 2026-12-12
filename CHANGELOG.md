@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.1 — 2026-12-12
+Fixes from the first run of every command on a public project, linkding (see `examples/linkding/`).
+- **`pin` wrote a broken shortcut:** `SKILL.md` contained Claude Code's arguments placeholder, which is filled in when the skill loads. The instruction now spells it out.
+- **`merge --filtered`** for commands that report only some findings in their scope (`power`, `workarounds`). The audit is recorded, but nothing is marked "not re-found": on linkding, `workarounds` had flagged two open gaps as possibly fixed only because they have no workaround.
+- **Re-found findings are enriched, not overwritten,** when the merge is filtered or the finding's lens is outside the merge's scope (a `surface` audit re-finding an `exceptions` gap). Its text stays; the new evidence, instances, workaround and category are added; a different severity or effort is listed as kept, for `edit`. A regular re-audit still takes the fresh wording.
+- **One category per command.** Findings now keep `categories` (`{"power": "bulk-scale", "surface": "errors"}`), so a finding found by `power` and `surface` shows in both report sections; on linkding, 5 findings had lost one. Ledgers from earlier versions are upgraded when they load.
+- **`feature` is the key's area slug,** set by the script; the report, plan and issues show the area's name from `inventory.md`. linkding's agents had written 14 spellings for 8 areas.
+- **`risk` field** (`data-loss`, `security`): `plan --suggest` puts those findings in a first wave, whatever their effort, as `plan.md` already asked. `edit ID risk VALUE|none` sets it.
+- **Five workaround tools:** `admin-console`, `backup-restore`, `manual-repetition`, `switch-device`, `third-party-app`. On linkding, 23 of 54 workarounds had to be filed as `other`.
+- **Instructions:** which area owns a gap that spans two; when `category` applies; CONTEXT.md conventions win over lens severity hints, and severity is rated for the typical deployment; how `power` categorises undo, exceptions, mobile, self-serve and adjacent findings; stale docs are a Support finding; bugs that don't strand a workflow go in the agent's "noticed in passing" line; each special command says how to merge.
+- **README:** an example section and the linkding run's cost.
+- Tests: 31.
+
 ## 0.6.0 — 2026-12-12
 - **`plan` command** (`references/plan.md`): suggests a fix order for the open findings in waves. Quick wins (Blocker, High or Medium with Small effort) come first, then larger High fixes, then larger Medium ones; Low findings are deferred unless asked for. Claude then moves items where one fix depends on another or two touch the same files, and says why. The user accepts or edits the plan, and accepting it approves the drafts in it.
 - **`next` command:** fixes the next plan item through the usual `fix` steps, marks it done, shows progress and asks before starting the next one. "Do the rest of wave 1" covers exactly those items and still stops at a failure or a large change.

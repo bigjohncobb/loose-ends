@@ -33,6 +33,8 @@ Checklist for each one:
 - [ ] Not deliberately private or single-user.
 - [ ] Effort honest: a feature addition vs. a structural refactor.
 
+**Merge** with `--lenses team` (`references/audit.md` §5). Collaboration gaps already filed under `history`, `notifications` or `adjacent` keep their keys and text and gain the collab category.
+
 ## 4. Write `loose-ends/COLLAB.md` and deliver
 The file holds the date and commit, the scope statement, the data model verdict, the boundary map, and a pointer to REPORT.md's "Collaboration exits by category" section. Overwrite it on a re-run, with one line comparing it with the last map.
 

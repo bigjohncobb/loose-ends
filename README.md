@@ -12,6 +12,13 @@ Some examples of what it finds:
 
 Each finding cites the code that shows the gap and is written as an issue an engineer can pick up, rated by severity and effort. Findings live in a ledger with stable IDs, so a re-audit shows what's new, what's fixed and what came back.
 
+## Example
+
+[`examples/linkding/`](examples/linkding) is the full output of one run on [linkding](https://github.com/sissbruecker/linkding), an open-source bookmark manager: [the report](examples/linkding/REPORT.md) with 58 findings, [the fix plan](examples/linkding/PLAN.md), the issue files, and [the first fix](examples/linkding/LE-027-fix.diff) made with `next`. It used every command except `serendipity`. Two of its findings:
+
+- Deleting bookmarks is permanent, even a bulk delete across every result of a search (LE-008, High).
+- Feeds filtered by bundle return 404 in feed readers, which the existing tests miss because they log in first (LE-028, a bug).
+
 ## Install
 
 As a Claude Code plugin (Claude Code 2.1.275 or later):
@@ -118,6 +125,8 @@ Audits are read-only. Only `fix` changes application code, and it shows a plan f
 A full audit is expensive. It reads a lot of code, and on a larger app it splits the work across up to about 8 subagents running in parallel.
 
 For scale, one real run: a server-rendered web app of about 28,000 lines, split into 6 feature areas, audited with 18 of the 19 core lenses (team was skipped, since only one person uses it). The 6 subagents used about 1.03 million tokens in total (145,000 to 193,000 each) and finished in about 6 minutes, running in parallel. That figure doesn't include the main session's own work (mapping, checking findings, merging). The audit produced 66 findings.
+
+The [linkding example](examples/linkding) cost about the same: about 640,000 subagent tokens for the 5-agent audit of a 36,000-line app, and about 1 million for the whole run including `power`, `surface` and `workarounds`.
 
 Cheaper ways in:
 

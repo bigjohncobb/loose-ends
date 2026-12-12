@@ -235,10 +235,104 @@ class LedgerTest(unittest.TestCase):
         self.assertIn("Checked: no batch path exists.", body)
         self.assertNotIn("UNVERIFIED", body)
 
-    def test_pipe_in_feature_escaped(self):
-        self.merge([finding("invoices:bulk:archive", feature="Users | Teams")])
-        report = open(os.path.join(self.dir, "loose-ends", "REPORT.md")).read()
-        self.assertIn("Users \\| Teams", report)
+    def _inventory(self, text):
+        os.makedirs(os.path.join(self.dir, "loose-ends"), exist_ok=True)
+        with open(os.path.join(self.dir, "loose-ends", "inventory.md"), "w") as fh:
+            fh.write(text)
+
+    def _report(self):
+        with open(os.path.join(self.dir, "loose-ends", "REPORT.md")) as fh:
+            return fh.read()
+
+    def test_pipe_in_area_name_escaped(self):
+        self._inventory("# Inventory\n\n## Users | Teams (`invoices`)\n")
+        self.merge([finding("invoices:bulk:archive")])
+        self.assertIn("| Users \\| Teams |", self._report())
+
+    def test_feature_comes_from_key_and_shows_inventory_name(self):
+        self._inventory("# Inventory\n\n## Billing (`invoices`)\n\n## Users (`users`)\n")
+        self.merge([finding("invoices:bulk:archive", feature="Invoices and billing"),
+                    finding("users:team:invite", feature=None)])
+        led = self.ledger()
+        self.assertEqual([f["feature"] for f in led["findings"]], ["invoices", "users"])
+        report = self._report()
+        self.assertIn("| LE-001 | archive for invoices | Billing |", report)
+        self.assertIn("Feature: Billing", report)
+        out = self.run_cli("plan", "--suggest").stdout
+        self.assertIn("Billing: archive for invoices", out)
+
+    def test_categories_kept_per_command(self):
+        self.merge([finding("invoices:bulk:archive", category="bulk-scale")])
+        self.run_cli("merge", self._write([finding("invoices:bulk:archive", category="sharing")]), "--partial")
+        f = self.ledger()["findings"][0]
+        self.assertEqual(f["categories"], {"power": "bulk-scale", "collab": "sharing"})
+        self.assertNotIn("category", f)
+        report = self._report()
+        self.assertIn("## Power user findings by category", report)
+        self.assertIn("## Collaboration exits by category", report)
+
+    def test_old_single_category_is_upgraded_on_load(self):
+        self.merge([finding("invoices:bulk:archive")])
+        p = os.path.join(self.dir, "loose-ends", "ledger.json")
+        led = self.ledger()
+        led["findings"][0]["category"] = "errors"
+        led["findings"][0]["feature"] = "Invoices"
+        with open(p, "w") as fh:
+            json.dump(led, fh)
+        self.run_cli("report")
+        self.assertIn("## UI surface findings by category", self._report())
+        self.run_cli("edit", "LE-001", "title", "Bulk archive")
+        f = self.ledger()["findings"][0]
+        self.assertEqual((f["categories"], f["feature"]), ({"surface": "errors"}, "invoices"))
+
+    def test_filtered_merge_marks_nothing_not_refound(self):
+        self.merge([finding("invoices:bulk:archive"), finding("invoices:history:audit-log")])
+        r = self.run_cli("merge", self._write([finding("invoices:bulk:archive")]), "--filtered")
+        self.assertNotIn("NOT RE-FOUND", r.stdout)
+        led = self.ledger()
+        self.assertEqual(len(led["audits"]), 2)
+        self.assertTrue(led["audits"][1]["scope"]["filtered"])
+        self.assertNotIn("not_refound_in", led["findings"][1])
+        self.assertIn("filtered", self._report())
+        # an unfiltered merge of the same file does flag it
+        r = self.run_cli("merge", self._write([finding("invoices:bulk:archive")]))
+        self.assertIn("NOT RE-FOUND", r.stdout)
+
+    def test_filtered_or_out_of_scope_refind_adds_evidence(self):
+        first = finding("invoices:exceptions:retry", "medium", "S", instances=["one"],
+                        evidence=[{"file": "a.py:1", "note": "first"}])
+        self.merge([first])
+        again = finding("invoices:exceptions:retry", "low", "M", current="Narrower wording.", category="errors",
+                        instances=["two"], evidence=[{"file": "b.py:2", "note": "second"}],
+                        workaround={"tool": "admin-console", "description": "Read the logs.", "load_bearing": False})
+        r = self.run_cli("merge", self._write([again]), "--lenses", "surface")
+        self.assertIn("RATED DIFFERENTLY, KEPT", r.stdout)
+        f = self.ledger()["findings"][0]
+        self.assertEqual(f["current"], "Only one at a time.")
+        self.assertEqual((f["severity"], f["effort"]), ("medium", "S"))
+        self.assertEqual([e["file"] for e in f["evidence"]], ["a.py:1", "b.py:2"])
+        self.assertEqual(f["instances"], ["one", "two"])
+        self.assertEqual(f["categories"], {"surface": "errors"})
+        self.assertEqual(f["workaround"]["tool"], "admin-console")
+        self.assertIn("Admin panel, server shell or logs", self._report())
+        # a regular re-audit of the same lens still takes the fresh text
+        self.merge([finding("invoices:exceptions:retry", current="Fresh wording.")])
+        f = self.ledger()["findings"][0]
+        self.assertEqual(f["current"], "Fresh wording.")
+        self.assertEqual(f["categories"], {"surface": "errors"})
+
+    def test_risk_goes_first_in_plan(self):
+        self.merge([finding("invoices:bulk:archive", "medium", "S"),
+                    finding("invoices:undo:restore", "high", "L", risk="data-loss")])
+        out = self.run_cli("plan", "--suggest").stdout
+        self.assertLess(out.index("Data loss and security"), out.index("Quick wins"))
+        self.assertLess(out.index("LE-002"), out.index("LE-001"))
+        self.run_cli("edit", "LE-002", "risk", "none")
+        self.assertNotIn("risk", self.ledger()["findings"][1])
+        self.run_cli("edit", "LE-001", "risk", "security")
+        self.assertIn("Risk: Security", self._report())
+        self.assertEqual(self.run_cli("edit", "LE-001", "risk", "bad", ok=False).returncode, 2)
+        self.assertEqual(self.merge([finding("x:bulk:y", risk="maybe")], ok=False).returncode, 2)
 
     def _write(self, findings):
         p = os.path.join(self.dir, "part.json")

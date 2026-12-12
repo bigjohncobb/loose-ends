@@ -8,7 +8,7 @@ Work from the outside in, so you find what users actually touch:
 2. **Models and schema:** ORM models, migrations, the `schema.prisma` / `schema.rb` / SQL files. Each user-facing table is usually an entity.
 3. **Actions per entity:** controller actions, mutations, service objects, form submissions and the buttons in the UI components. Record which actions exist: create, read/list, update, delete, plus domain verbs (send, approve, publish, assign, close…).
 4. **Cross-cutting surfaces:** the background jobs and schedulers, mailers and notifications, the API namespace, webhooks, import and export code, search, permissions and policies, the audit or versioning library, and the admin panel (ActiveAdmin, Django admin, Filament, Retool…).
-5. **Docs and help content:** they show what's promised. A help article for something the code doesn't support is itself a finding (exceptions lens, or the lens it belongs to).
+5. **Docs and help content:** they show what's promised. A help article for something the code doesn't support is itself a finding (exceptions lens, or the lens it belongs to). So is the reverse, a doc that sends users to a workaround for something the product now does (tracker Support). Note both in the inventory's Notes column.
 
 Ignore internal-only plumbing that users never touch (health checks, migrations, dev tooling), unless CONTEXT.md says admins or internal staff are users.
 

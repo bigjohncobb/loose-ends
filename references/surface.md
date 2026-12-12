@@ -39,7 +39,9 @@ Every surface finding must pass all five checks. Drop any that fail:
 - [ ] The implementation path is noted in `change_type`: `ui` (the data already reaches the client or an existing endpoint), `api` (the endpoint must expose it), `computation` (it must be derived or aggregated first).
 - [ ] The root cause is reported in `root_cause`: `never-considered` (omission), `tech-debt` (built, never connected), `admin-only` (visible to operators only), `intentional-scope` (a deliberate but questionable decision: state the readings in `interpretations`).
 
-When an entire model or data source has no UI at all, that's **one** finding with its fields listed as `instances`, not one per field. Every finding gets a `category` from the lens file.
+When an entire model or data source has no UI at all, that's **one** finding with its fields listed as `instances`, not one per field. Every finding gets a `category` from the lens file, including existing findings under other lenses that you re-find as surfacing gaps.
+
+**Merge** with `--lenses surface` (`references/audit.md` §5). Gaps filed earlier under other lenses (exceptions, history, self-serve) keep their text and gain the surface category; only `surface`-lens findings you didn't re-find are marked "not re-found".
 
 ## 4. The surface gap profile
 After the merge, write:

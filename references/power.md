@@ -63,6 +63,10 @@ On top of the normal rules, every power finding must pass all five checks. Drop 
 
 When one root cause explains many gaps (no keyboard shortcuts anywhere; no API for any entity), file **one** finding with `instances` listing each place, not one per place.
 
+Findings from other lenses (undo, exceptions, mobile, self-serve, adjacent) belong in a power audit when they pass the checklist: an undo gap that bites at volume, an admin-only step a heavy user hits daily. Give them the category of what the power user is trying to do: an undo or exception gap in bulk work is `bulk-scale`, one in import is `import-export`, a self-serve gap in settings is `customization`, a mobile gap in daily triage is `speed-keyboard`. Reuse their existing keys.
+
+**Merge** with `--filtered` (`references/audit.md` §5): a power audit leaves out findings that don't affect power users more than others, so the merge mustn't mark them "not re-found". Re-found findings keep their text and gain the power category.
+
 ## 5. The readiness profile
 After the findings are merged, write the profile:
 

@@ -47,6 +47,13 @@ set "verified": false. If a gap may be a deliberate scope decision or has severa
 (e.g. no shortcuts anywhere), file ONE finding and list the places in "instances".
 When users plausibly compensate for a gap (spreadsheets, Zapier, screenshots, email, support tickets,
 scripts), fill "workaround" per <absolute path to references/workarounds.md> §1.
+Set "risk" to data-loss or security when the gap can lose or expose user data.
+A gap that spans two areas belongs to the area whose entity holds the data or the action (an export of
+snapshots belongs where snapshots live); name the other area in "context". When unsure, file it anyway:
+overlaps are caught at the merge. Docs that promise what the code doesn't do, or say it can't do what it
+now does, are a finding under the lens of that capability (tracker Support for a docs-only fix).
+A real bug is a finding only when it strands a workflow (tracker Bug); list other bugs in your reply
+under "NOTICED IN PASSING".
 
 Write your findings as a JSON array in the schema to <absolute path, e.g. <scratch>/loose-ends-audit-3/<slug>.json>
 (an empty array [] if you found nothing). Then validate it:
@@ -54,8 +61,8 @@ Write your findings as a JSON array in the schema to <absolute path, e.g. <scrat
 and fix every error it lists until it prints "ok". Don't write anywhere else.
 
 Your reply is short: the file path, the number of findings, and one line
-"SEARCHED: <lens>: <what you grepped/read to conclude absence>; ..." for any lens where you found nothing.
-Don't repeat the findings in the reply.
+"SEARCHED: <lens>: <what you grepped/read to conclude absence>; ..." for any lens where you found nothing,
+and "NOTICED IN PASSING: ..." if you saw bugs that aren't findings. Don't repeat the findings in the reply.
 ```
 
 **Why a file:** the findings go from the agent's file to the ledger untouched. Never retype, summarize or reconstruct an agent's findings from its reply or from memory: that is how invented evidence gets into a ledger. Change findings only by editing the JSON files with a script (or `jq`), and if an agent's file is missing or broken, ask that agent (or a new one) to rewrite it.
@@ -76,7 +83,7 @@ The agents' files are the input. Run `ledger.py check <dir>/*.json` first, then:
 - **Dedupe:** the same need under two lenses (e.g. "no bulk export" under both bulk and import-export) keeps the lens the user would name and mentions the other in its context. A gap that spans several entities in one area becomes one finding with all of them in its scope. Don't file one per entity unless they differ in severity or fix.
 - **Calibrate:** agents tend to inflate severity. Re-check against `references/severity.md` and apply CONTEXT.md's overrides.
 - **Apply the decisions to the files** with a short script: drop the duplicate, move what it added (instances, evidence, a note in context) into the finding you keep, change a severity, set `verified`. Never retype a finding.
-- **Merge:** `python3 <skill>/scripts/ledger.py merge <dir>/*.json --commit <short SHA> --features <…|*> --lenses <comma-separated scope>`. If it exits 2, fix the listed fields in the files and re-run. To correct findings after the merge, use `ledger.py edit` or `merge --partial` (see SKILL.md), never a second plain merge.
+- **Merge:** `python3 <skill>/scripts/ledger.py merge <dir>/*.json --commit <short SHA> --features <…|*> --lenses <comma-separated scope>`. Add `--filtered` when the command reports only some of the findings in its scope (`power`, `workarounds`): the audit is recorded, but nothing is marked "not re-found", since leaving a finding out isn't evidence it's fixed. A finding re-found by a filtered merge, or under a lens outside the merge's scope (a surface audit re-finding an `exceptions` gap), keeps its stored text: the merge adds the new evidence, instances, workaround and category to it, and lists any different severity or effort as kept, for you to `edit` if the new rating is right. If it exits 2, fix the listed fields in the files and re-run. To correct findings after the merge, use `ledger.py edit` or `merge --partial` (see SKILL.md), never a second plain merge.
 - **Plan:** if a fix plan is in progress, the merge says how many findings arrived since it was accepted. Mention it in the delivery and offer `plan` to revise it.
 - **Not re-found:** for each finding the merge lists under NOT RE-FOUND, open the code. If the gap is gone, `ledger.py resolve ID --note "<what changed, file:line>"`. If it's still there, the agents missed it: leave it open and say so.
 

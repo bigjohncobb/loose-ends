@@ -5,6 +5,7 @@
 ## `plan [feature=…] [limit=N] [low=yes]`
 
 1. **Get the mechanical order.** Run `ledger.py plan --suggest` (add `--feature F`, `--limit N`, `--include-low`). It sorts open findings into waves:
+   0. **Data loss and security:** findings with a `risk` (`data-loss`, `security`), whatever their effort.
    1. **Quick wins:** Blocker, High or Medium with effort S.
    2. **High impact, larger:** Blocker or High with effort M or L.
    3. **Medium, larger:** Medium with effort M or L.
@@ -15,7 +16,7 @@
 2. **Apply judgment to the order.** Read each candidate (`ledger.py show ID`) and look for:
    - **Dependencies:** one finding builds what another needs: a page, an API endpoint, a table, an audit record, a notification channel. Put the foundation first, even if it is lower severity, and say why.
    - **Shared files:** findings that change the same controller, template or model. Put them next to each other so one session covers both.
-   - **Data loss and security:** these go first whatever their effort.
+   - **Data loss and security:** these go first whatever their effort. The script does this for findings with a `risk`; if a finding plainly risks data loss or exposure but has none, set it (`ledger.py edit ID risk data-loss`) and say so.
    - **Risky changes:** a migration or an architecture change goes after the quick wins in its area, not first, unless something else depends on it.
 
    Don't reorder against severity without a stated reason. Don't add findings that aren't in the ledger.

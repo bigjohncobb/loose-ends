@@ -25,6 +25,11 @@ On any finding where users plausibly compensate for the gap, add:
 | `re-creation` | Rebuilding the same structure or content repeatedly (lifecycle, presets) |
 | `script` | Custom scripts, scheduled exports or API jobs users or their IT wrote |
 | `meeting` | Walk-throughs and handoffs held because the product can't carry the context (team, adjacent) |
+| `admin-console` | An admin panel, server shell, CLI command or log file used for something users should see or do themselves (self-serve, surface, exceptions) |
+| `backup-restore` | Restoring a backup, or taking one before a risky action, because there's no undo (undo, lifecycle) |
+| `manual-repetition` | Doing the same step by hand, one record at a time, or re-editing every place a change should have reached (bulk, lifecycle) |
+| `switch-device` | Moving to a desktop, another screen size or another interface (the web UI instead of the API) to finish the job (mobile, api) |
+| `third-party-app` | A separate app or service that replaces a missing feature (a dead-link checker, a start page, a search add-on) (any lens) |
 | `other` | Anything else; describe it |
 
 - **`description`** is concrete: what the user does, step by step, in a line or two. Never invented usage numbers.
@@ -46,5 +51,5 @@ It runs the core lenses with one question per feature, view and action: **what w
    - Browser-extension or bookmarklet references in docs or issues.
    List each with its path. This is the **workaround evidence list**.
 3. **Fan out** with the core lens files and the instruction that every finding must carry a `workaround`. Findings without a plausible workaround are left out of this command (a regular audit can still find them).
-4. **Merge** as usual. Each evidenced workaround from step 2 should map to a finding; any that doesn't map is a gap the lenses missed, so add it.
+4. **Merge** with `--filtered` (`references/audit.md` §5): this command leaves out findings with no workaround, so the merge mustn't mark them "not re-found". Re-found findings keep their text and gain the workaround and evidence. Each evidenced workaround from step 2 should map to a finding; any that doesn't map is a gap the lenses missed, so add it. One evidence item may map to more than one finding.
 5. **Deliver:** the evidence list (compact), then findings grouped by workaround tool in the table order above, load-bearing ones first in each group and marked. Then the draft issues for new findings, the count by severity with the number of load-bearing workarounds, and the approval prompt. Then stop.

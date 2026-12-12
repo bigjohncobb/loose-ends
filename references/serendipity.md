@@ -49,6 +49,8 @@ Every finding must pass all five checks. Drop any that fail:
 
 Also: when the product may already do it (a related-items service you can't see, an experiment behind a flag), say so and set `verified: false`. When focus may be a deliberate design choice, give that reading in `interpretations`. File one core gap with `instances`, not each variation. Every finding gets `lens: serendipity` and a `category` (dimension). Its acceptance criteria include the ethics guard items that apply (dismissible, labeled, aggregate-only, opt-in).
 
+**Merge** with `--lenses serendipity` (`references/audit.md` §5).
+
 ## 5. Write `loose-ends/SERENDIPITY.md`
 `serendipity` writes this file itself: the date and commit, the applicability verdict, the scope statement, a three-line summary (surfaces inventoried; how many with serendipity present, partial or none; the single biggest opportunity with its ID), and the full inventory, with a pointer to REPORT.md's "Serendipity opportunities by dimension" section. On a re-run, overwrite it and add one line comparing it with the previous summary.
 

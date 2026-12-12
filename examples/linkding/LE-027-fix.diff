@@ -1,0 +1,183 @@
+diff --git a/bookmarks/templates/settings/integrations.html b/bookmarks/templates/settings/integrations.html
+index 31e74f1..cf97bed 100644
+--- a/bookmarks/templates/settings/integrations.html
++++ b/bookmarks/templates/settings/integrations.html
+@@ -185,6 +185,7 @@
+     </turbo-frame>
+     <section aria-labelledby="rss-feeds-heading">
+       <h2 id="rss-feeds-heading">RSS Feeds</h2>
++      {% if feed_success_message %}<div class="toast toast-success mb-2">{{ feed_success_message }}</div>{% endif %}
+       <p>The following URLs provide RSS feeds for your bookmarks:</p>
+       <ul style="list-style-position: outside;">
+         <li>
+@@ -228,10 +229,14 @@
+         <strong>Please note that these URLs include an authentication token that should be treated like any other
+         credential.</strong>
+         Any party with access to these URLs can read all your bookmarks.
+-        If you think that a URL was compromised you can delete the feed token for your user in the <a target="_blank"
+-                                                                                                      href="{% url 'admin:bookmarks_feedtoken_changelist' %}">admin panel</a>.
+-        After deleting the feed token, new URLs will be generated when you reload this settings page.
++        If you think that a URL was compromised, generate new feed URLs. The old URLs stop working immediately, so
++        update any feed reader that uses them.
+       </p>
++      <form method="post"
++            action="{% url 'linkding:settings.integrations.reset_feed_token' %}">
++        {% csrf_token %}
++        <button data-confirm type="submit" class="btn">Regenerate feed URLs</button>
++      </form>
+     </section>
+   </main>
+ {% endblock %}
+diff --git a/bookmarks/tests/test_settings_integrations_view.py b/bookmarks/tests/test_settings_integrations_view.py
+index 7fdb6cf..a66c6e8 100644
+--- a/bookmarks/tests/test_settings_integrations_view.py
++++ b/bookmarks/tests/test_settings_integrations_view.py
+@@ -148,3 +148,90 @@ class SettingsIntegrationsViewTestCase(TestCase, BookmarkFactoryMixin, HtmlTestM
+             '<a target="_blank" href="/feeds/shared">Public shared bookmarks</a>',
+             html,
+         )
++
++    def test_should_show_regenerate_feed_urls_button(self):
++        response = self.client.get(reverse("linkding:settings.integrations"))
++        html = response.content.decode()
++
++        reset_url = reverse("linkding:settings.integrations.reset_feed_token")
++        self.assertInHTML(
++            '<button data-confirm type="submit" class="btn">Regenerate feed URLs</button>',
++            html,
++        )
++        self.assertIn(f'action="{reset_url}"', html)
++
++    def test_should_not_link_feed_token_reset_to_admin_panel(self):
++        response = self.client.get(reverse("linkding:settings.integrations"))
++        html = response.content.decode()
++
++        self.assertNotIn(reverse("admin:bookmarks_feedtoken_changelist"), html)
++
++    def test_reset_feed_token_invalidates_old_feed_urls(self):
++        old_key = FeedToken.objects.get_or_create(user=self.user)[0].key
++        self.setup_bookmark(shared=True)
++
++        response = self.client.post(
++            reverse("linkding:settings.integrations.reset_feed_token")
++        )
++        self.assertRedirects(response, reverse("linkding:settings.integrations"))
++        self.assertFalse(FeedToken.objects.filter(key=old_key).exists())
++
++        # feed readers have no session
++        self.client.logout()
++        for feed in ["feeds.all", "feeds.unread", "feeds.shared"]:
++            response = self.client.get(reverse(f"linkding:{feed}", args=[old_key]))
++            self.assertEqual(response.status_code, 404, feed)
++
++    def test_reset_feed_token_shows_new_feed_urls(self):
++        old_key = FeedToken.objects.get_or_create(user=self.user)[0].key
++
++        response = self.client.post(
++            reverse("linkding:settings.integrations.reset_feed_token"), follow=True
++        )
++        html = response.content.decode()
++
++        new_token = FeedToken.objects.get(user=self.user)
++        self.assertNotEqual(new_token.key, old_key)
++        self.assertInHTML(
++            f'<a target="_blank" href="/feeds/{new_token.key}/all">All bookmarks</a>',
++            html,
++        )
++        self.assertNotIn(old_key, html)
++        self.assertIn("New feed URLs have been generated", html)
++
++        self.client.logout()
++        response = self.client.get(reverse("linkding:feeds.all", args=[new_token.key]))
++        self.assertEqual(response.status_code, 200)
++
++    def test_reset_feed_token_only_affects_own_token(self):
++        FeedToken.objects.get_or_create(user=self.user)
++        other_user = self.setup_user(enable_sharing=True, enable_public_sharing=True)
++        other_key = FeedToken.objects.get_or_create(user=other_user)[0].key
++        self.setup_bookmark(user=other_user, shared=True)
++
++        self.client.post(reverse("linkding:settings.integrations.reset_feed_token"))
++
++        self.assertTrue(FeedToken.objects.filter(key=other_key).exists())
++        self.client.logout()
++        response = self.client.get(reverse("linkding:feeds.all", args=[other_key]))
++        self.assertEqual(response.status_code, 200)
++        response = self.client.get(reverse("linkding:feeds.public_shared"))
++        self.assertEqual(response.status_code, 200)
++
++    def test_reset_feed_token_requires_post(self):
++        token = FeedToken.objects.get_or_create(user=self.user)[0]
++
++        response = self.client.get(
++            reverse("linkding:settings.integrations.reset_feed_token")
++        )
++
++        self.assertRedirects(response, reverse("linkding:settings.integrations"))
++        self.assertTrue(FeedToken.objects.filter(key=token.key).exists())
++
++    def test_reset_feed_token_requires_authentication(self):
++        token = FeedToken.objects.get_or_create(user=self.user)[0]
++        self.client.logout()
++
++        self.client.post(reverse("linkding:settings.integrations.reset_feed_token"))
++
++        self.assertTrue(FeedToken.objects.filter(key=token.key).exists())
+diff --git a/bookmarks/urls.py b/bookmarks/urls.py
+index 214917a..00a5eca 100644
+--- a/bookmarks/urls.py
++++ b/bookmarks/urls.py
+@@ -84,6 +84,11 @@ urlpatterns = [
+         settings_views.delete_api_token,
+         name="settings.integrations.delete_api_token",
+     ),
++    path(
++        "settings/integrations/reset-feed-token",
++        settings_views.reset_feed_token,
++        name="settings.integrations.reset_feed_token",
++    ),
+     path("settings/import", settings_views.bookmark_import, name="settings.import"),
+     path("settings/export", settings_views.bookmark_export, name="settings.export"),
+     # Toasts
+diff --git a/bookmarks/views/settings.py b/bookmarks/views/settings.py
+index b6cefee..10a0f4b 100644
+--- a/bookmarks/views/settings.py
++++ b/bookmarks/views/settings.py
+@@ -175,6 +175,10 @@ def integrations(request):
+         messages.get_messages(request), "api_success_message"
+     )
+ 
++    feed_success_message = _find_message_with_tag(
++        messages.get_messages(request), "feed_success_message"
++    )
++
+     feed_token = FeedToken.objects.get_or_create(user=request.user)[0]
+ 
+     all_feed_url = reverse("linkding:feeds.all", args=[feed_token.key])
+@@ -195,10 +199,26 @@ def integrations(request):
+             "unread_feed_url": unread_feed_url,
+             "shared_feed_url": shared_feed_url,
+             "public_shared_feed_url": public_shared_feed_url,
++            "feed_success_message": feed_success_message,
+         },
+     )
+ 
+ 
++@login_required
++def reset_feed_token(request):
++    if request.method == "POST":
++        # Deleting the token invalidates all private feed URLs immediately; the
++        # integrations view creates a new token when it is rendered next.
++        FeedToken.objects.filter(user=request.user).delete()
++        messages.success(
++            request,
++            "New feed URLs have been generated. The old URLs no longer work.",
++            "feed_success_message",
++        )
++
++    return HttpResponseRedirect(reverse("linkding:settings.integrations"))
++
++
+ @login_required
+ def create_api_token(request):
+     if request.method == "POST":
