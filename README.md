@@ -149,6 +149,8 @@ python3 -m unittest discover -s scripts/tests
 
 Built by John Cobb ([johnbcobb.com](https://johnbcobb.com)).
 
+loose-ends is a side project. I try to address every issue and pull request within two weeks.
+
 ## License
 
 MIT
