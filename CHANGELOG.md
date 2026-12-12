@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.1 — 2026-12-11
+Fixes in `ledger.py`:
+- **A finding with a wrong field type no longer breaks the ledger.** Text fields, acceptance criteria, evidence, instances and interpretations are type-checked before anything is saved. Before, a list in a text field was saved and every later `merge` and `report` crashed.
+- **`merge --partial`** adds or corrects some findings without recording an audit or marking the rest "not re-found". A plain `merge` of one corrected finding used to flag every other finding in scope.
+- **`edit`** now changes `verified` and the text fields (title, feature, current, expected, context, scope, interpretations).
+- **Issue files stay in step:** a regression found by `merge` rewrites the issue file (it used to keep saying `done`), and a changed title renames it.
+- **Status changes are checked:** `done` needs an approved issue, `resolve` and `dismiss` need an open one, `reopen` needs one that isn't a draft. A refused command changes nothing.
+- A non-object finding gets a validation error instead of a traceback; `|` in a feature name no longer breaks REPORT.md tables.
+- Tests: 19.
+
 ## 0.5.0 — 2026-12-11
 Collaboration boundaries, adjacent workflows and workarounds:
 - **`collab` command** (`references/collab.md`): every place users leave the product to involve someone.
@@ -9,7 +19,7 @@ Collaboration boundaries, adjacent workflows and workarounds:
 - **New core lens `adjacent`** (`references/lenses/adjacent.md`): the steps just before and after each feature that happen in other tools. It covers data preparation, distribution, reference material, parallel tracking, pre-flight checks, follow-ups, handoffs, intake, reporting results, setup, the next workflow and neighboring integrations. Only one hop out, and on its own it leads with a workflow map.
 - **`workaround` field on every finding** (`references/workarounds.md`): the tool users reach for instead (14 kinds), a description, and `load_bearing` (retiring it needs a migration plan, which goes into the acceptance criteria). REPORT.md gains "Findings by workaround".
 - **`workarounds` command:** finds evidence of workarounds in docs, support content, integration code and ops scripts first, then audits with a workaround on every finding.
-- **Skill description** rewritten to name the audits by group so it stays under 1,024 characters. Tests: 14.
+- **Skill description** rewritten to name the audits by group so it stays under 1,024 characters. Tests: 13.
 
 ## 0.4.0 — 2026-12-11
 - **`serendipity` command** (`references/serendipity.md`, lens `references/lenses/serendipity.md`). It's **opt-in**: a regular `audit` never runs it or marks its findings "not re-found".

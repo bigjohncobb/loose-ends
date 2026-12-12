@@ -10,12 +10,14 @@ Usage:
   ledger.py status                        counts, last audit, context present?
   ledger.py keys [--feature F] [--lens L] list existing finding keys (reuse them!)
   ledger.py merge FINDINGS.json           merge an audit's findings, print the diff, render REPORT.md
+  ledger.py merge --partial FINDINGS.json add or correct some findings; no audit, no not-re-found
   ledger.py approve IDS|all|drafts:SEV    approve drafts and write issue files
   ledger.py dismiss IDS --reason "..."    won't fix / non-goal; never raised again
   ledger.py done IDS [--note "..."]       fixed by `fix`; issue file updated
   ledger.py resolve IDS [--note "..."]    no longer present (fixed elsewhere)
   ledger.py reopen IDS                    back to draft
-  ledger.py edit ID FIELD VALUE           change severity|effort|tracker|title|feature
+  ledger.py edit ID FIELD VALUE           change severity|effort|tracker|verified or a text field
+                                          (title|feature|current|expected|context|scope|interpretations)
   ledger.py show ID                       print the issue markdown
   ledger.py report                        re-render REPORT.md
 
@@ -93,6 +95,8 @@ CATEGORY_NAMES = {
     "search-filtering": "Advanced search and filtering", "collaboration": "Collaboration at power user scale",
     "performance": "Performance at power user volume"}
 OPEN = ("draft", "approved")
+# free-text fields `edit` may change (lists such as `done` go through `merge --partial`)
+EDIT_TEXT = ["title", "feature", "current", "expected", "context", "scope", "interpretations"]
 CLOSED = ("done", "resolved", "dismissed")
 REQUIRED = ["key", "title", "feature", "lens", "severity", "effort", "tracker",
             "current", "expected", "context", "scope", "done", "root_cause", "change_type"]
@@ -186,11 +190,24 @@ def resolve_ids(led, spec):
 
 # ---------------------------------------------------------------- validation
 
+TEXT_FIELDS = ["key", "title", "feature", "lens", "tracker", "current", "expected", "context", "scope",
+               "root_cause"]
+
+
 def validate_finding(f, i):
+    if not isinstance(f, dict):
+        return [f"finding {i}: must be a JSON object, got {type(f).__name__}"]
     errs = []
     for k in REQUIRED:
         if k not in f or f[k] in (None, "", []):
             errs.append(f"finding {i}: missing {k}")
+    if errs:
+        return errs
+    for k in TEXT_FIELDS:
+        if not isinstance(f[k], str) or not f[k].strip():
+            errs.append(f"finding {i}: {k} must be non-empty text")
+    if not isinstance(f["severity"], str) or not isinstance(f["effort"], str):
+        errs.append(f"finding {i}: severity and effort must be text")
     if errs:
         return errs
     if not KEY_RE.match(f["key"]):
@@ -207,25 +224,35 @@ def validate_finding(f, i):
         errs.append(f"finding {i}: effort {f['effort']!r} not one of {EFFORTS}")
     if f["tracker"] not in TRACKERS:
         errs.append(f"finding {i}: tracker {f['tracker']!r} not one of {TRACKERS}")
-    if not isinstance(f["done"], list):
-        errs.append(f"finding {i}: done must be a list of acceptance criteria")
-    if not f.get("evidence"):
+    if not isinstance(f["done"], list) or not all(isinstance(c, str) and c.strip() for c in f["done"]):
+        errs.append(f"finding {i}: done must be a list of acceptance criteria (text)")
+    ev = f.get("evidence")
+    if not ev or not isinstance(ev, list):
         errs.append(f"finding {i}: evidence must cite at least one file:line or UI observation")
+    elif not all(isinstance(e, str) or (isinstance(e, dict) and isinstance(e.get("file") or e.get("ui"), str)
+                                        and isinstance(e.get("note", ""), str)) for e in ev):
+        errs.append(f"finding {i}: each evidence item must be text or {{file|ui: text, note: text}}")
     if f["root_cause"] not in ROOT_CAUSES:
         errs.append(f"finding {i}: root_cause {f['root_cause']!r} not one of {ROOT_CAUSES}")
     ct = f["change_type"]
     if isinstance(ct, str):
         ct = f["change_type"] = [ct]
+    if not isinstance(ct, list):
+        ct = [ct]
     bad = [c for c in ct if c not in CHANGE_TYPES]
     if bad:
         errs.append(f"finding {i}: change_type {bad} not in {CHANGE_TYPES}")
     if "category" in f and f["category"] not in CATEGORIES:
         errs.append(f"finding {i}: category {f['category']!r} not one of {CATEGORIES}")
-    if "instances" in f and not isinstance(f["instances"], list):
-        errs.append(f"finding {i}: instances must be a list")
+    if "instances" in f and (not isinstance(f["instances"], list)
+                             or not all(isinstance(x, str) for x in f["instances"])):
+        errs.append(f"finding {i}: instances must be a list of text")
+    if f.get("interpretations") is not None and not isinstance(f["interpretations"], str):
+        errs.append(f"finding {i}: interpretations must be text")
     w = f.get("workaround")
     if w is not None:
-        if not isinstance(w, dict) or w.get("tool") not in WORKAROUND_TOOLS or not w.get("description"):
+        if (not isinstance(w, dict) or w.get("tool") not in WORKAROUND_TOOLS
+                or not isinstance(w.get("description"), str) or not w["description"].strip()):
             errs.append(f"finding {i}: workaround must be {{tool: one of {list(WORKAROUND_TOOLS)}, "
                         f"description: str, load_bearing: bool}}")
         elif not isinstance(w.get("load_bearing", False), bool):
@@ -300,14 +327,18 @@ def cmd_merge(args):
         die(f"cannot read {args.file}: {e}", 2)
     if isinstance(data, list):
         data = {"findings": data}
+    if not isinstance(data, dict):
+        die("input must be a list of findings or an object with a findings list", 2)
     scope = data.get("scope") or {"features": ["*"], "lenses": DEFAULT_LENSES}
     scope.setdefault("features", ["*"])
     scope.setdefault("lenses", DEFAULT_LENSES)
     incoming = data.get("findings", [])
+    if not isinstance(incoming, list):
+        die("findings must be a list", 2)
     errs = []
     for i, f in enumerate(incoming):
         errs += validate_finding(f, i)
-    keys = [f.get("key") for f in incoming]
+    keys = [f.get("key") for f in incoming if isinstance(f, dict)]
     dups = sorted({k for k in keys if keys.count(k) > 1})
     if dups:
         errs.append("duplicate keys in input (merge them first): " + ", ".join(dups))
@@ -315,9 +346,14 @@ def cmd_merge(args):
         die("invalid findings, nothing merged:\n  " + "\n  ".join(errs), 2)
 
     led = load(args.dir, must_exist=False)
-    n = len(led["audits"]) + 1
-    led["audits"].append({"n": n, "date": data.get("date") or today(), "scope": scope,
-                          "commit": data.get("commit"), "note": data.get("note")})
+    partial = args.partial
+    if partial:
+        # a correction, not an audit: no audit entry, nothing marked not re-found
+        n = len(led["audits"])
+    else:
+        n = len(led["audits"]) + 1
+        led["audits"].append({"n": n, "date": data.get("date") or today(), "scope": scope,
+                              "commit": data.get("commit"), "note": data.get("note")})
     existing = {f["key"]: f for f in led["findings"]}
     diff = {"new": [], "still_open": [], "reopened": [], "suppressed": [], "changed": [], "not_refound": []}
     seen = set()
@@ -327,12 +363,15 @@ def cmd_merge(args):
         if old is None:
             rec = dict(f)
             rec.update(id=f"LE-{led['next_id']:03d}", status="draft", first_seen=n, last_seen=n,
-                       history=[{"audit": n, "date": today(), "event": "found"}])
+                       history=[{"audit": n, "date": today(),
+                                 "event": "added (partial merge)" if partial else "found"}])
             led["next_id"] += 1
             led["findings"].append(rec)
             diff["new"].append(rec)
             continue
-        old["last_seen"] = n
+        old_path = issue_path(args.dir, old)
+        if not partial:
+            old["last_seen"] = n
         if old["status"] == "dismissed":
             diff["suppressed"].append(old)
             continue
@@ -342,6 +381,7 @@ def cmd_merge(args):
             old.update(f)
             old.update(keep, status="draft", last_seen=n, regressed=True)
             old["history"].append({"audit": n, "date": today(), "event": "reopened (found again)"})
+            refresh_issue(args.dir, old, old_path)
             diff["reopened"].append(old)
             continue
         if old["severity"] != f["severity"] or old["effort"] != f["effort"]:
@@ -354,18 +394,27 @@ def cmd_merge(args):
                     old[k] = f[k]
         else:
             old["evidence"] = f.get("evidence", old.get("evidence"))
-        old.pop("not_refound_in", None)
+        if partial:
+            old["history"].append({"audit": n, "date": today(), "event": "updated (partial merge)"})
+        else:
+            old.pop("not_refound_in", None)
+        refresh_issue(args.dir, old, old_path)
         diff["still_open"].append(old)
-    for f in led["findings"]:
-        if f["status"] in OPEN and f["key"] not in seen and in_scope(f, scope):
-            f["not_refound_in"] = n
-            diff["not_refound"].append(f)
-    led["audits"][-1]["summary"] = {k: len(v) for k, v in diff.items()}
+    if not partial:
+        for f in led["findings"]:
+            if f["status"] in OPEN and f["key"] not in seen and in_scope(f, scope):
+                f["not_refound_in"] = n
+                diff["not_refound"].append(f)
+        led["audits"][-1]["summary"] = {k: len(v) for k, v in diff.items()}
     save(args.dir, led)
     render_report(args.dir, led)
 
-    print(f"audit #{n} merged ({describe_scope(scope)})")
-    for label, key in [("NEW", "new"), ("REOPENED (regressions)", "reopened"), ("STILL OPEN", "still_open"),
+    if partial:
+        print(f"partial merge: {len(incoming)} finding(s) added or updated; no audit recorded")
+    else:
+        print(f"audit #{n} merged ({describe_scope(scope)})")
+    for label, key in [("NEW", "new"), ("REOPENED (regressions)", "reopened"),
+                       ("UPDATED" if partial else "STILL OPEN", "still_open"),
                        ("SUPPRESSED (dismissed earlier)", "suppressed")]:
         if diff[key]:
             print(f"\n{label}: {len(diff[key])}")
@@ -382,10 +431,27 @@ def cmd_merge(args):
     print(f"\nreport: {paths(args.dir)['report']}")
 
 
+# which statuses each command may move a finding from
+ALLOWED_FROM = {
+    "approved": ("draft",),
+    "done": ("approved",),
+    "resolved": ("draft", "approved"),
+    "dismissed": ("draft", "approved"),
+    "draft": ("approved", "done", "resolved", "dismissed"),  # reopen
+}
+
+
 def set_status(args, ids, status, event, note=None):
     led = load(args.dir)
     idx = by_id(led)
     n = len(led["audits"])
+    bad = [i for i in ids if idx[i]["status"] not in ALLOWED_FROM[status]]
+    if bad:
+        die(f"cannot move to {status} from " + ", ".join(f"{i} ({idx[i]['status']})" for i in bad)
+            + f"; allowed from: {', '.join(ALLOWED_FROM[status])}. Nothing changed.", 1)
+    if not ids:
+        print("nothing to change")
+        return
     for fid in ids:
         f = idx[fid]
         f["status"] = status
@@ -403,10 +469,6 @@ def set_status(args, ids, status, event, note=None):
 def cmd_approve(args):
     led = load(args.dir)
     ids = resolve_ids(led, args.ids)
-    idx = by_id(led)
-    bad = [i for i in ids if idx[i]["status"] != "draft"]
-    if bad:
-        die("only drafts can be approved; not drafts: " + ", ".join(f"{i} ({idx[i]['status']})" for i in bad), 1)
     if not ids:
         print("nothing to approve")
         return
@@ -439,23 +501,30 @@ def cmd_edit(args):
     fid = resolve_ids(led, [args.id])[0]
     f = by_id(led)[fid]
     field, value = args.field, args.value
+    if field in EDIT_TEXT and not value.strip():
+        die(f"{field} cannot be empty", 2)
+    if field == "verified":
+        if value.lower() not in ("true", "false"):
+            die("verified must be true or false", 2)
+        value = value.lower() == "true"
     if field == "severity" and value.lower() not in SEVERITIES:
         die(f"severity must be one of {SEVERITIES}", 2)
     if field == "effort" and value.upper() not in EFFORTS:
         die(f"effort must be one of {EFFORTS}", 2)
     if field == "tracker" and value not in TRACKERS:
         die(f"tracker must be one of {TRACKERS}", 2)
-    value = value.lower() if field == "severity" else value.upper() if field == "effort" else value
+    if field in ("severity", "effort"):
+        value = value.lower() if field == "severity" else value.upper()
     old = f.get(field)
     old_path = issue_path(args.dir, f)
     f[field] = value
-    f["history"].append({"audit": len(led["audits"]), "date": today(), "event": f"edit {field}: {old} -> {value}"})
-    if os.path.exists(old_path):
-        os.remove(old_path)
-        write_issue(args.dir, f)
+    short = lambda v: (str(v)[:60] + "…") if len(str(v)) > 60 else v
+    f["history"].append({"audit": len(led["audits"]), "date": today(),
+                         "event": f"edit {field}: {short(old)} -> {short(value)}"})
+    refresh_issue(args.dir, f, old_path)
     save(args.dir, led)
     render_report(args.dir, led)
-    print(f"{fid} {field}: {old} -> {value}")
+    print(f"{fid} {field}: {short(old)} -> {short(value)}")
 
 
 def cmd_show(args):
@@ -561,12 +630,20 @@ def write_issue(project, f):
         fh.write(issue_markdown(f))
 
 
+def refresh_issue(project, f, old_path):
+    """Keep an existing issue file in step with the ledger (title changes rename it)."""
+    if os.path.exists(old_path):
+        os.remove(old_path)
+        write_issue(project, f)
+
+
 def table(rows):
     out = ["| ID | Title | Feature | Lens | Effort | Status |", "|---|---|---|---|---|---|"]
     for f in rows:
         title = (f["title"].replace("|", "\\|") + (" (regressed)" if f.get("regressed") else "")
                  + (" (unverified)" if f.get("verified") is False else ""))
-        out.append(f"| {f['id']} | {title} | {f['feature']} | {f['lens']} | {f['effort']} | {f['status']} |")
+        feature = f["feature"].replace("|", "\\|")
+        out.append(f"| {f['id']} | {title} | {feature} | {f['lens']} | {f['effort']} | {f['status']} |")
     return out
 
 
@@ -701,6 +778,8 @@ def main(argv=None):
     k.set_defaults(fn=cmd_keys)
     m = sub.add_parser("merge")
     m.add_argument("file")
+    m.add_argument("--partial", action="store_true",
+                   help="add or correct the given findings only: no audit recorded, nothing marked not re-found")
     m.set_defaults(fn=cmd_merge)
     for name, fn in [("approve", cmd_approve), ("reopen", cmd_reopen)]:
         s = sub.add_parser(name)
@@ -717,7 +796,7 @@ def main(argv=None):
         s.set_defaults(fn=fn)
     e = sub.add_parser("edit")
     e.add_argument("id")
-    e.add_argument("field", choices=["severity", "effort", "tracker", "title", "feature"])
+    e.add_argument("field", choices=["severity", "effort", "tracker", "verified"] + EDIT_TEXT)
     e.add_argument("value")
     e.set_defaults(fn=cmd_edit)
     sh = sub.add_parser("show")

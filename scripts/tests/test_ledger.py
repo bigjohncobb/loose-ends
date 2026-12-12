@@ -179,5 +179,73 @@ class LedgerTest(unittest.TestCase):
         self.assertEqual(self.ledger()["findings"][0]["change_type"], ["ui"])
 
 
+    # --- regressions for 0.5.1
+
+    def test_bad_types_rejected_before_saving(self):
+        self.merge([finding("invoices:bulk:archive")])
+        bad = finding("invoices:undo:restore", current=["not", "text"])
+        r = self.merge([bad, "oops"], ok=False)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("current must be non-empty text", r.stderr)
+        self.assertIn("must be a JSON object", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertEqual(len(self.ledger()["findings"]), 1)
+        self.run_cli("report")
+
+    def test_partial_merge_marks_nothing_not_refound(self):
+        self.merge([finding("invoices:bulk:archive"), finding("users:undo:restore")])
+        r = self.run_cli("merge", "--partial", self._write([finding("invoices:bulk:archive", title="Fixed title")]))
+        self.assertNotIn("NOT RE-FOUND", r.stdout)
+        led = self.ledger()
+        self.assertEqual(len(led["audits"]), 1)
+        self.assertFalse(any(f.get("not_refound_in") for f in led["findings"]))
+        self.assertEqual(led["findings"][0]["title"], "Fixed title")
+
+    def test_regression_rewrites_issue_file(self):
+        self.merge([finding("invoices:bulk:archive")])
+        self.run_cli("approve", "LE-001")
+        self.run_cli("done", "LE-001")
+        self.merge([finding("invoices:bulk:archive", title="Archive again")])
+        issues = os.listdir(os.path.join(self.dir, "loose-ends", "issues"))
+        self.assertEqual(issues, ["LE-001-archive-again.md"])
+        body = open(os.path.join(self.dir, "loose-ends", "issues", issues[0])).read()
+        self.assertIn("Status: draft", body)
+        self.assertNotIn("[x]", body)
+
+    def test_status_transitions_enforced(self):
+        self.merge([finding("invoices:bulk:archive"), finding("users:undo:restore")])
+        r = self.run_cli("done", "LE-001", ok=False)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("allowed from: approved", r.stderr)
+        self.run_cli("dismiss", "LE-002", "--reason", "non-goal")
+        self.assertEqual(self.run_cli("resolve", "LE-002", ok=False).returncode, 1)
+        self.assertEqual(self.run_cli("reopen", "LE-001", ok=False).returncode, 1)
+        self.run_cli("reopen", "LE-002")
+        self.assertEqual(self.ledger()["findings"][1]["status"], "draft")
+
+    def test_edit_text_and_verified(self):
+        self.merge([finding("invoices:bulk:archive", verified=False)])
+        self.run_cli("approve", "LE-001")
+        self.run_cli("edit", "LE-001", "interpretations", "Checked: no batch path exists.")
+        self.run_cli("edit", "LE-001", "verified", "true")
+        f = self.ledger()["findings"][0]
+        self.assertTrue(f["verified"])
+        issue = os.listdir(os.path.join(self.dir, "loose-ends", "issues"))[0]
+        body = open(os.path.join(self.dir, "loose-ends", "issues", issue)).read()
+        self.assertIn("Checked: no batch path exists.", body)
+        self.assertNotIn("UNVERIFIED", body)
+
+    def test_pipe_in_feature_escaped(self):
+        self.merge([finding("invoices:bulk:archive", feature="Users | Teams")])
+        report = open(os.path.join(self.dir, "loose-ends", "REPORT.md")).read()
+        self.assertIn("Users \\| Teams", report)
+
+    def _write(self, findings):
+        p = os.path.join(self.dir, "part.json")
+        with open(p, "w") as fh:
+            json.dump(findings, fh)
+        return p
+
+
 if __name__ == "__main__":
     unittest.main()

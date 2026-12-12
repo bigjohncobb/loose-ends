@@ -91,7 +91,7 @@ In your reply, in this order:
 For large audits (over ~25 findings), give the summary, the grouped list and only the Blocker and High drafts in the reply. Say the rest are in `REPORT.md`.
 
 ## Approve, dismiss, fix
-- **`approve`:** `ledger.py approve <ids|all|drafts:SEV>` writes `loose-ends/issues/LE-NNN-slug.md` for each one. Before approving, apply any edits the user asked for: `ledger.py edit ID severity high` for a field, or re-merge a corrected finding for its text. Report the files written.
+- **`approve`:** `ledger.py approve <ids|all|drafts:SEV>` writes `loose-ends/issues/LE-NNN-slug.md` for each one. Before approving, apply any edits the user asked for: `ledger.py edit ID FIELD VALUE` for severity, effort, tracker, verified or one text field (title, feature, current, expected, context, scope, interpretations), or `ledger.py merge --partial FILE` with the corrected findings to change lists such as `done`. Never correct findings with a plain `merge`: that records an audit and marks every other finding in scope "not re-found". Report the files written.
 - **`dismiss`:** `ledger.py dismiss IDS --reason "…"` always takes a reason in the user's words. If the reason is a product non-goal ("we'll never do mobile"), offer to add it to CONTEXT.md's non-goals so whole classes of findings stop being raised.
 - **`fix <id>`:** follow `references/fix.md`. Only an approved issue can be fixed (offer to approve a draft first). Plan from the issue's "What Done Looks Like", follow the codebase's patterns, add tests, verify each criterion, then `ledger.py done ID --note "…"`. A `fix` changes application code, so show the plan and get a go-ahead before editing when the change touches more than a few files or any data migration.
 
