@@ -1,0 +1,99 @@
+# loose-ends
+
+A Claude Code skill that audits a codebase for product gaps, not bugs. It finds features that handle the first step of a job and leave the user to finish the rest by hand.
+
+Some examples of what it finds:
+
+- Invoices can be archived one at a time, but nobody can select fifty.
+- A report can be run but not scheduled.
+- A record can be deleted but not restored.
+- The backend tracks login failures, but no screen shows them.
+- Users export to a spreadsheet every Friday because the app has no filter for the thing they need.
+
+Each finding cites the code that shows the gap and is written as an issue an engineer can pick up, rated by severity and effort. Findings live in a ledger with stable IDs, so a re-audit shows what's new, what's fixed and what came back.
+
+## Install
+
+Clone into your Claude Code skills folder:
+
+```sh
+git clone https://github.com/bigjohncobb/loose-ends ~/.claude/skills/loose-ends
+```
+
+Requires Python 3.8+ for the ledger script (standard library only).
+
+## Quick start
+
+In the project you want to audit:
+
+```
+/loose-ends init      # answer a few questions about users, platforms and non-goals
+/loose-ends audit     # map the features, audit every area, write the report
+```
+
+Read `loose-ends/REPORT.md`, then approve the findings you want as issues:
+
+```
+/loose-ends approve drafts:high
+/loose-ends approve LE-004,LE-011
+/loose-ends dismiss LE-007 "we don't support mobile"
+/loose-ends fix LE-004
+```
+
+Plain requests work too: "what's missing from invoices?", "can users do things in bulk?", "what does the backend track that users can't see?"
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `init` | Records the product, user roles, platforms in scope and non-goals in `CONTEXT.md` |
+| `map` | Builds an inventory of features and the actions each supports |
+| `audit` | Runs the core lenses across every feature area and writes the report |
+| `<lens>` | Runs one lens, e.g. `/loose-ends bulk` or `/loose-ends undo feature=invoices` |
+| `power` | Where heavy users hit a ceiling: speed, scale, API, customization |
+| `surface` | Data the backend stores or computes that users never see |
+| `collab` | Places users leave the product to involve someone else |
+| `workarounds` | Spreadsheets, scripts and other tools users reach for instead, each filed as a gap |
+| `serendipity` | Opt-in. Where the product could help users find something they weren't looking for |
+| `approve` | Turns draft findings into issue files in `loose-ends/issues/` |
+| `dismiss` | Marks a finding won't-fix, with a reason. Later audits don't raise it again |
+| `fix` | Implements one approved issue against its acceptance criteria |
+| `pin` | Creates a shortcut, e.g. `/bulk` for `/loose-ends bulk` |
+
+The 19 core lenses: bulk, recurring, team, lifecycle, import-export, undo, api, exceptions, presets, history, self-serve, mobile, keyboard, search, notifications, customization, scale, surface, adjacent.
+
+## What it writes
+
+Everything goes in a `loose-ends/` folder at the root of the audited project:
+
+```
+loose-ends/
+  CONTEXT.md      product, roles, platforms, non-goals
+  inventory.md    features and their actions
+  ledger.json     every finding, with its ID, status and history
+  REPORT.md       findings by severity, quick wins, changes since the last audit
+  issues/         one Markdown issue per approved finding
+```
+
+`ledger.json` is the source of truth. `REPORT.md` and the issue files are rendered from it by `scripts/ledger.py`, so edit through the script rather than by hand. Commit the folder if you want to share the backlog with your team.
+
+## How an audit works
+
+1. It reads `CONTEXT.md`, so a desktop-only tool isn't told it lacks a mobile app.
+2. It maps the features, then hands each area to a subagent with the lenses to apply.
+3. Every finding needs evidence: a `file:line` reference or a UI observation. When it claims something is missing, it says what it searched for.
+4. It drops non-goals, dismissed findings and duplicates. One root cause with many symptoms becomes one finding with a list of instances.
+5. It rates each finding by severity (Blocker, High, Medium, Low) and effort (S, M, L). Most gaps are Medium or Low; Blocker is reserved for data loss, security, or a core job that can't be done at all.
+6. It merges the findings into the ledger and stops. Nothing becomes an issue until you approve it.
+
+Audits are read-only. Only `fix` changes application code, and it shows a plan first when the change is large.
+
+## Tests
+
+```sh
+python3 -m unittest discover -s scripts/tests
+```
+
+## License
+
+MIT
