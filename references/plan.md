@@ -34,7 +34,7 @@ A plan goes out of date when a later audit finds new or regressed findings. `mer
 
 1. Run `ledger.py plan --next`. It prints the next open item, its status and the progress, or "plan complete". With no plan, offer `plan`. If `ledger.py plan` says the plan is out of date and a new finding is Blocker or High, say so and ask whether to revise the plan before continuing.
 2. **Fix it** by following `references/fix.md` in full, including its go-ahead for large changes or migrations. The plan's acceptance approved the issue; it is not approval to skip that check.
-3. When it's verified, `ledger.py done ID --note "…"` (as in `fix.md`).
+3. When it's verified, `ledger.py done ID --note "…"` (as in `fix.md`). If the finding has a GitHub issue, offer to close it in the report (`references/github.md`).
 4. **Report and ask:** what changed (files, tests, criteria verified), the progress (`4 of 12 closed`), then "Continue with LE-0xx · Title (feature · effort)?" Then stop. Never start the next item without the user's go-ahead.
    - "Do the rest of wave 1" or "do the next three" authorizes exactly those items. Work them in order and report after each one. Stop early at a failure, a blocked fix, or a fix that needs the large-change go-ahead.
 5. **When a fix can't be finished** (the gap is already closed, a test fails you can't fix, the user's decision is needed), say so plainly:

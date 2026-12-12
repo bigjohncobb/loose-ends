@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 — 2026-12-12
+- **`github` command** (`references/github.md`): files approved findings as GitHub issues with `gh`, and records each issue's number and link in the ledger, the issue file and REPORT.md. It never files a draft or the same finding twice. A dry run shows the repository, the issues and their labels first, and Claude asks before filing. In a clone of someone else's project, where `gh` resolves to the upstream repository, it refuses unless `--not-mine` is given. `--label` and `--tracker-labels` (Bug → bug, Feature → enhancement, Support → documentation) add labels, and a missing label stops the run before anything is filed. If `gh` fails partway, the issues already filed stay recorded, and a re-run skips them.
+- **`github --close`** comments on and closes the GitHub issues of done, resolved or dismissed findings; `fix` and `next` offer it.
+- Works with `gh` 2.4 and later (the version some Linux distributions still ship): labels are read through `gh api`, and closing posts the comment with `gh issue comment`.
+- Tests: 39, with a fake `gh`.
+
 ## 0.6.1 — 2026-12-12
 Fixes from the first run of every command on a public project, linkding (see `examples/linkding/`).
 - **`pin` wrote a broken shortcut:** `SKILL.md` contained Claude Code's arguments placeholder, which is filled in when the skill loads. The instruction now spells it out.

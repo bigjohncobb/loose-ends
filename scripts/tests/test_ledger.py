@@ -433,3 +433,157 @@ class LedgerTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+FAKE_GH = r'''
+import json, os, sys
+log = os.environ["FAKE_GH_LOG"]
+args = sys.argv[1:]
+stdin = sys.stdin.read() if "--body-file" in args else ""
+with open(log, "a") as fh:
+    fh.write(json.dumps({"args": args, "stdin": stdin}) + "\n")
+if args[:2] == ["repo", "view"]:
+    if os.environ.get("FAKE_GH_NOREPO"):
+        sys.stderr.write("no git remotes found\n"); sys.exit(1)
+    repo = args[-1] if len(args) > 6 else "acme/app"
+    print(repo + " " + ("READ" if repo.startswith("upstream/") else "ADMIN"))
+elif args[0] == "api" and args[1].endswith("/labels"):
+    print("bug\nenhancement\nloose-ends")
+elif args[:2] == ["issue", "create"]:
+    n = sum(1 for l in open(log) if '"create"' in l)
+    if os.environ.get("FAKE_GH_FAIL_AT") == str(n):
+        sys.stderr.write("HTTP 502\n"); sys.exit(1)
+    repo = args[args.index("--repo") + 1]
+    print(f"https://github.com/{repo}/issues/{100 + n}")
+elif args[:2] in (["issue", "close"], ["issue", "comment"]):
+    print("ok")
+'''
+
+
+class GithubTest(unittest.TestCase):
+    # LedgerTest's helpers, without inheriting (and re-running) its tests
+    run_cli, merge, ledger, _report = LedgerTest.run_cli, LedgerTest.merge, LedgerTest.ledger, LedgerTest._report
+    tearDown = LedgerTest.tearDown
+
+    def setUp(self):
+        LedgerTest.setUp(self)
+        self.gh = os.path.join(self.dir, "fake_gh.py")
+        with open(self.gh, "w") as fh:
+            fh.write(FAKE_GH)
+        self.log = os.path.join(self.dir, "gh.log")
+        self.env = {"LOOSE_ENDS_GH": "", "FAKE_GH_LOG": self.log}
+        # a wrapper so the script can exec it directly
+        self.wrapper = os.path.join(self.dir, "gh")
+        with open(self.wrapper, "w") as fh:
+            fh.write(f"#!/bin/sh\nexec {sys.executable} {self.gh} \"$@\"\n")
+        os.chmod(self.wrapper, 0o755)
+        self.env["LOOSE_ENDS_GH"] = self.wrapper
+        self.merge([finding("invoices:bulk:archive", "high"), finding("invoices:undo:restore", tracker="Bug"),
+                    finding("users:team:invite", "low")])
+        self.run_cli("approve", "LE-001,LE-002")
+
+    def gh_cli(self, *args, ok=True, **env):
+        e = {**os.environ, **self.env, **env}
+        r = subprocess.run([sys.executable, SCRIPT, "--dir", self.dir, "github", *args],
+                           capture_output=True, text=True, env=e)
+        if ok:
+            self.assertEqual(r.returncode, 0, r.stderr)
+        return r
+
+    def calls(self, verb=None):
+        if not os.path.exists(self.log):
+            return []
+        with open(self.log) as fh:
+            rows = [json.loads(l) for l in fh]
+        return [c for c in rows if verb is None or c["args"][:2] == verb]
+
+    def test_files_approved_issues_once_and_records_links(self):
+        r = self.gh_cli("approved")
+        self.assertIn("filed https://github.com/acme/app/issues/101  LE-001", r.stdout)
+        creates = self.calls(["issue", "create"])
+        self.assertEqual(len(creates), 2)
+        first = creates[0]
+        self.assertEqual(first["args"][first["args"].index("--title") + 1], "archive for invoices")
+        self.assertNotIn("# LE-001", first["stdin"])
+        self.assertNotIn("Title: ", first["stdin"])
+        self.assertIn("## What Done Looks Like", first["stdin"])
+        self.assertIn("Filed from loose-ends: LE-001 · `invoices:bulk:archive`", first["stdin"])
+        f = self.ledger()["findings"][0]
+        self.assertEqual(f["github"]["number"], 101)
+        self.assertEqual(f["github"]["repo"], "acme/app")
+        self.assertIn("filed on GitHub", f["history"][-1]["event"])
+        self.assertIn("GitHub [#101](https://github.com/acme/app/issues/101)", self._report())
+        issue = [n for n in os.listdir(os.path.join(self.dir, "loose-ends", "issues")) if n.startswith("LE-001")][0]
+        with open(os.path.join(self.dir, "loose-ends", "issues", issue)) as fh:
+            self.assertIn("GitHub: https://github.com/acme/app/issues/101", fh.read())
+        # filing again changes nothing
+        r = self.gh_cli("approved", "LE-001")
+        self.assertIn("already filed: LE-001", r.stdout)
+        self.assertIn("nothing to file", r.stdout)
+        self.assertEqual(len(self.calls(["issue", "create"])), 2)
+
+    def test_drafts_are_refused(self):
+        r = self.gh_cli("LE-001,LE-003", ok=False)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("LE-003 (draft)", r.stderr)
+        self.assertEqual(self.calls(["issue", "create"]), [])
+
+    def test_dry_run_checks_but_files_nothing(self):
+        r = self.gh_cli("approved", "--dry-run", "--tracker-labels")
+        self.assertIn("would file in acme/app: LE-001", r.stdout)
+        self.assertIn("[labels: bug]", r.stdout)
+        self.assertEqual(self.calls(["issue", "create"]), [])
+        self.assertNotIn("github", self.ledger()["findings"][0])
+        r = self.gh_cli("approved", "--dry-run", "--label", "triage", ok=False)
+        self.assertIn("labels missing in acme/app: triage", r.stderr)
+
+    def test_labels_and_repo(self):
+        self.gh_cli("LE-002", "--repo", "other/repo", "--label", "loose-ends", "--tracker-labels")
+        a = self.calls(["issue", "create"])[0]["args"]
+        self.assertEqual(a[a.index("--repo") + 1], "other/repo")
+        labels = [a[i + 1] for i, x in enumerate(a) if x == "--label"]
+        self.assertEqual(labels, ["loose-ends", "bug"])
+
+    def test_failure_midway_keeps_what_was_filed(self):
+        r = self.gh_cli("approved", ok=False, FAKE_GH_FAIL_AT="2")
+        self.assertIn("after 1 filed", r.stderr)
+        led = self.ledger()["findings"]
+        self.assertIn("github", led[0])
+        self.assertNotIn("github", led[1])
+        self.gh_cli("approved")
+        self.assertEqual(self.ledger()["findings"][1]["github"]["number"], 103)
+
+    def test_no_repository_or_no_gh(self):
+        r = self.gh_cli("approved", ok=False, FAKE_GH_NOREPO="1")
+        self.assertIn("gh can't see the repository", r.stderr)
+        r = self.gh_cli("approved", ok=False, LOOSE_ENDS_GH=os.path.join(self.dir, "missing-gh"))
+        self.assertIn("isn't installed", r.stderr)
+        self.assertEqual(self.calls(["issue", "create"]), [])
+
+    def test_close_done_findings(self):
+        self.gh_cli("approved")
+        self.run_cli("done", "LE-001", "--note", "branch fix-archive")
+        r = self.gh_cli("--close", "--dry-run")
+        self.assertIn("would close acme/app#101", r.stdout)
+        self.assertEqual(self.calls(["issue", "close"]), [])
+        r = self.gh_cli("--close")
+        self.assertIn("closed https://github.com/acme/app/issues/101", r.stdout)
+        a = self.calls(["issue", "comment"])[0]["args"]
+        self.assertEqual(a[2], "101")
+        self.assertIn("Fixed (LE-001, loose-ends): done: branch fix-archive", a[a.index("--body") + 1])
+        self.assertEqual(self.calls(["issue", "close"])[0]["args"][:3], ["issue", "close", "101"])
+        self.assertEqual(self.ledger()["findings"][0]["github"]["closed"][:4], self.ledger()["audits"][0]["date"][:4])
+        self.assertIn("(closed)", self._report())
+        r = self.gh_cli("--close", "LE-001,LE-002")
+        self.assertIn("still open in the ledger, not closed: LE-002", r.stdout)
+        self.assertIn("nothing to close", r.stdout)
+        self.assertEqual(len(self.calls(["issue", "close"])), 1)
+
+    def test_someone_elses_repository_needs_not_mine(self):
+        r = self.gh_cli("approved", "--repo", "upstream/project", "--dry-run")
+        self.assertIn("WARNING: upstream/project isn't yours to triage (your access: READ)", r.stdout)
+        r = self.gh_cli("approved", "--repo", "upstream/project", ok=False)
+        self.assertIn("Nothing filed", r.stderr)
+        self.assertEqual(self.calls(["issue", "create"]), [])
+        self.gh_cli("LE-001", "--repo", "upstream/project", "--not-mine")
+        self.assertEqual(self.ledger()["findings"][0]["github"]["repo"], "upstream/project")

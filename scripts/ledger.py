@@ -25,6 +25,10 @@ Usage:
                                           (title|current|expected|context|scope|interpretations)
   ledger.py plan [--suggest|--set IDS [--approve]|--next|--clear]
                                           suggest a fix order in waves, accept it (PLAN.md), get the next item
+  ledger.py github IDS|approved [--repo OWNER/NAME] [--label L]... [--tracker-labels] [--dry-run]
+                                          file approved issues on GitHub with `gh` and record the links
+  ledger.py github --close [IDS] [--dry-run]
+                                          close the GitHub issues of done, resolved or dismissed findings
   ledger.py show ID                       print the issue markdown
   ledger.py report [--out PATH]           re-render REPORT.md (and copy it to PATH)
 
@@ -37,6 +41,7 @@ import json
 import math
 import os
 import re
+import subprocess
 import sys
 
 ROOT = "loose-ends"
@@ -66,6 +71,10 @@ WORKAROUND_TOOLS = {
     "manual-repetition": "Repeating the step by hand, one record at a time",
     "switch-device": "Switching device, screen size or interface",
     "third-party-app": "A separate third-party app or service", "other": "Other"}
+# repository permissions that mean the user maintains the issue tracker
+MAINTAINER_PERMS = ("ADMIN", "MAINTAIN", "WRITE", "TRIAGE")
+# GitHub's default labels, for `github --tracker-labels`
+TRACKER_LABELS = {"Bug": "bug", "Feature": "enhancement", "Support": "documentation"}
 # findings that plan puts first whatever their effort (the optional `risk` field)
 RISKS = {"data-loss": "Data loss", "security": "Security"}
 # report groupings for the `power`, `surface`, `serendipity` and `collab` commands, in report order
@@ -909,6 +918,149 @@ def cmd_dupes(args):
         print(f"  {sim:.2f}  {name(a)}  <->  {name(b)}\n        {a['title']}\n        {b['title']}")
 
 
+# ---------------------------------------------------------------- github
+
+def gh_cmd():
+    """The gh executable; LOOSE_ENDS_GH overrides it (the tests use a fake)."""
+    return os.environ.get("LOOSE_ENDS_GH", "gh")
+
+
+def run_gh(project, argv, stdin=None):
+    try:
+        # run in the project, so gh finds the project's repository
+        r = subprocess.run([gh_cmd()] + argv, input=stdin, capture_output=True, text=True, cwd=project)
+    except FileNotFoundError:
+        die("the GitHub CLI `gh` isn't installed (https://cli.github.com); nothing changed", 1)
+    return r
+
+
+def github_body(f):
+    """The issue file without its heading and title line (GitHub shows the title), plus a footer
+    that names the finding so the issue can be traced back and found by search."""
+    lines = issue_markdown(f).split("\n")
+    lines = [l for l in lines[2:] if not l.startswith("Title: ")]
+    body = "\n".join(lines).strip()
+    return (body + f"\n\n---\nFiled from loose-ends: {f['id']} · `{f['key']}`\n")
+
+
+def cmd_github(args):
+    led = load(args.dir)
+    idx = by_id(led)
+    repo_args = ["--repo", args.repo] if args.repo else []
+    if args.close:
+        ids = resolve_ids(led, args.ids) if args.ids else [f["id"] for f in led["findings"]]
+        rows = [idx[i] for i in ids if idx[i].get("github") and not idx[i]["github"].get("closed")
+                and idx[i]["status"] in CLOSED]
+        skipped = [i for i in ids if args.ids and idx[i]["status"] not in CLOSED]
+        if skipped:
+            print("still open in the ledger, not closed: " + ", ".join(skipped))
+        if not rows:
+            print("nothing to close")
+            return
+        for f in rows:
+            gh = f["github"]
+            note = {"done": "Fixed", "resolved": "No longer present", "dismissed": "Won't fix"}[f["status"]]
+            events = [h["event"] for h in f.get("history", []) if not h["event"].startswith(("filed on GitHub", "closed on GitHub"))]
+            last = events[-1] if events else ""
+            comment = f"{note} ({f['id']}, loose-ends): {last}"
+            if args.dry_run:
+                print(f"would close {gh['repo']}#{gh['number']}  {f['id']}  {comment}")
+                continue
+            # comment, then close: older gh releases have no `issue close --comment`
+            r = run_gh(args.dir, ["issue", "comment", str(gh["number"]), "--repo", gh["repo"], "--body", comment])
+            if r.returncode == 0:
+                r = run_gh(args.dir, ["issue", "close", str(gh["number"]), "--repo", gh["repo"]])
+            if r.returncode != 0:
+                save(args.dir, led)
+                render_report(args.dir, led)
+                die(f"gh failed closing {gh['url']} for {f['id']}: {r.stderr.strip()}", 1)
+            gh["closed"] = today()
+            f["history"].append({"audit": len(led["audits"]), "date": today(),
+                                 "event": f"closed on GitHub: {gh['url']}"})
+            if os.path.exists(issue_path(args.dir, f)):
+                write_issue(args.dir, f)
+            print(f"closed {gh['url']}  {f['id']}")
+        if not args.dry_run:
+            save(args.dir, led)
+            render_report(args.dir, led)
+        return
+
+    if not args.ids:
+        die("name the findings to file: IDS or `approved`", 1)
+    tokens = [t for t in re.split(r"[,\s]+", " ".join(args.ids)) if t]
+    want_all = any(t.lower() == "approved" for t in tokens)
+    rest = [t for t in tokens if t.lower() != "approved"]
+    ids = [f["id"] for f in led["findings"] if f["status"] == "approved"] if want_all else []
+    ids += [i for i in resolve_ids(led, rest) if i not in ids] if rest else []
+    not_approved = [i for i in ids if idx[i]["status"] != "approved"]
+    if not_approved:
+        die("only approved issues are filed; approve these first (or leave them out): "
+            + ", ".join(f"{i} ({idx[i]['status']})" for i in not_approved) + ". Nothing filed.", 1)
+    already = [idx[i] for i in ids if idx[i].get("github")]
+    for f in already:
+        print(f"already filed: {f['id']}  {f['github']['url']}")
+    rows = [idx[i] for i in ids if not idx[i].get("github")]
+    if not rows:
+        print("nothing to file")
+        return
+
+    # read-only checks, also on a dry run, so problems show before anyone confirms
+    r = run_gh(args.dir, ["repo", "view", "--json", "nameWithOwner,viewerPermission",
+                          "-q", '.nameWithOwner + " " + .viewerPermission'] + ([args.repo] if args.repo else []))
+    if r.returncode != 0:
+        die("gh can't see the repository (run `gh auth status`, or pass --repo OWNER/NAME): "
+            + r.stderr.strip(), 1)
+    repo, _, perm = r.stdout.strip().partition(" ")
+    if perm not in MAINTAINER_PERMS:
+        # in a clone of someone else's project, gh defaults to the upstream repository
+        msg = (f"{repo} isn't yours to triage (your access: {perm or 'unknown'}): these issues would go to "
+               f"another project's maintainers. Pass --repo for your own repository, or --not-mine if "
+               f"filing there is really intended.")
+        if args.dry_run:
+            print("WARNING: " + msg)
+        elif not args.not_mine:
+            die(msg + " Nothing filed.", 1)
+    wanted = set(args.label or []) | ({TRACKER_LABELS[f["tracker"]] for f in rows} if args.tracker_labels else set())
+    if wanted:
+        # `gh api` rather than `gh label list`, which older gh releases (still in distros) lack
+        r = run_gh(args.dir, ["api", f"repos/{repo}/labels", "--paginate", "--jq", ".[].name"])
+        if r.returncode != 0:
+            die(f"gh failed listing labels: {r.stderr.strip()}", 1)
+        missing = sorted(wanted - set(r.stdout.split("\n")))
+        if missing:
+            die(f"labels missing in {repo}: {', '.join(missing)}. Create them (on the repository's Labels page, "
+                f"or `gh label create NAME --repo {repo}` with gh 2.13 or later) or leave them out. Nothing filed.", 1)
+
+    filed = 0
+    for f in rows:
+        labels = list(args.label or []) + ([TRACKER_LABELS[f["tracker"]]] if args.tracker_labels else [])
+        if args.dry_run:
+            print(f"would file in {repo}: {f['id']}  {f['title']}"
+                  + (f"  [labels: {', '.join(labels)}]" if labels else "")
+                  + f"  ({len(github_body(f))} chars)")
+            continue
+        argv = ["issue", "create", "--repo", repo, "--title", f["title"], "--body-file", "-"]
+        for l in labels:
+            argv += ["--label", l]
+        r = run_gh(args.dir, argv, stdin=github_body(f))
+        url = (r.stdout.strip().splitlines() or [""])[-1]
+        m = re.search(r"/issues/(\d+)$", url)
+        if r.returncode != 0 or not m:
+            if filed:
+                save(args.dir, led)
+                render_report(args.dir, led)
+            die(f"gh failed filing {f['id']} after {filed} filed (those are recorded): "
+                + (r.stderr.strip() or r.stdout.strip()), 1)
+        f["github"] = {"repo": repo, "number": int(m.group(1)), "url": url, "filed": today()}
+        f["history"].append({"audit": len(led["audits"]), "date": today(), "event": f"filed on GitHub: {url}"})
+        write_issue(args.dir, f)
+        filed += 1
+        print(f"filed {url}  {f['id']}  {f['title']}")
+    if filed:
+        save(args.dir, led)
+        render_report(args.dir, led)
+
+
 def cmd_show(args):
     led = load(args.dir)
     fid = resolve_ids(led, [args.id])[0]
@@ -974,6 +1126,9 @@ def issue_markdown(f):
             f"Feature: {area_label(f)} · Status: {f['status']}")
     if f.get("risk"):
         meta += f" · Risk: {RISKS[f['risk']]}"
+    gh = f.get("github")
+    if gh:
+        meta += f" · GitHub: {gh['url']}" + (" (closed)" if gh.get("closed") else "")
     if f.get("regressed"):
         meta += " · Regressed"
     if f.get("confirmed_in_ui"):
@@ -1141,14 +1296,19 @@ def render_report(project, led):
     if approved:
         L += ["## Approved issues", ""]
         for f in approved:
-            L.append(f"- [{f['id']} · {f['title']}](issues/{os.path.basename(issue_path(project, f))})")
+            L.append(f"- [{f['id']} · {f['title']}](issues/{os.path.basename(issue_path(project, f))})"
+                     + (f" · GitHub [#{f['github']['number']}]({f['github']['url']})" if f.get("github") else ""))
         L.append("")
 
     gone = sorted([f for f in led["findings"] if f["status"] in CLOSED], key=lambda f: f["id"])
     if gone:
         L += ["## Closed", "", "| ID | Title | Status | Note |", "|---|---|---|---|"]
         for f in gone:
-            note = f.get("dismiss_reason") if f["status"] == "dismissed" else (f["history"][-1]["event"] if f.get("history") else "")
+            events = [h["event"] for h in f.get("history", []) if not h["event"].startswith(("filed on GitHub", "closed on GitHub"))]
+            note = f.get("dismiss_reason") if f["status"] == "dismissed" else (events[-1] if events else "")
+            gh = f.get("github")
+            if gh:
+                note = (note or "") + f" · GitHub [#{gh['number']}]({gh['url']})" + (" (closed)" if gh.get("closed") else "")
             L.append(f"| {f['id']} | {f['title'].replace('|', '/')} | {f['status']} | {(note or '').replace('|', '/')} |")
         L.append("")
 
@@ -1225,6 +1385,18 @@ def main(argv=None):
     pl.add_argument("--next", action="store_true", help="print the next open plan item")
     pl.add_argument("--clear", action="store_true")
     pl.set_defaults(fn=cmd_plan)
+    g = sub.add_parser("github")
+    g.add_argument("ids", nargs="*", help="IDS, or `approved` for every approved issue not yet filed")
+    g.add_argument("--repo", help="OWNER/NAME (default: the repository gh sees from the project)")
+    g.add_argument("--label", action="append", help="add this label to every issue (repeatable)")
+    g.add_argument("--tracker-labels", action="store_true",
+                   help="also label by tracker: Bug -> bug, Feature -> enhancement, Support -> documentation")
+    g.add_argument("--not-mine", action="store_true",
+                   help="allow filing on a repository where you lack triage access (someone else's project)")
+    g.add_argument("--close", action="store_true",
+                   help="close the GitHub issues of done, resolved or dismissed findings")
+    g.add_argument("--dry-run", action="store_true", help="print what would happen; change nothing")
+    g.set_defaults(fn=cmd_github)
     sh = sub.add_parser("show")
     sh.add_argument("id")
     sh.set_defaults(fn=cmd_show)

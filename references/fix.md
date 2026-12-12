@@ -24,5 +24,6 @@
 
 ## 5. Close
 - All criteria verified: `ledger.py done <id> --note "<branch or short summary>"`. This ticks the criteria in the issue file and updates REPORT.md.
+- If the finding was filed on GitHub (the issue file shows a GitHub link), offer to close the issue with a comment (`references/github.md`, "Closing issues"). Don't close it unasked.
 - Partially done: leave it approved, and list what remains.
 - Reply with: what changed (files), the tests added and their results, each criterion ✓ or ✗ with how, and anything that needs the user (a migration to run, a docs update, a review).

@@ -60,6 +60,7 @@ Read `loose-ends/REPORT.md`, then approve the findings you want as issues:
 /loose-ends approve LE-004,LE-011
 /loose-ends dismiss LE-007 "we don't support mobile"
 /loose-ends fix LE-004
+/loose-ends github approved   # optional: open them as GitHub issues (it asks first)
 ```
 
 Or let it suggest an order. `plan` sorts the open findings into waves (quick wins first, then the larger High and Medium fixes) and moves a fix ahead when another depends on it. Accept or edit the plan, then work through it one item at a time:
@@ -86,6 +87,7 @@ Plain requests work too: "what's missing from invoices?", "can users do things i
 | `serendipity` | Opt-in. Where the product could help users find something they weren't looking for |
 | `approve` | Turns draft findings into issue files in `loose-ends/issues/` |
 | `dismiss` | Marks a finding won't-fix, with a reason. Later audits don't raise it again |
+| `github` | Files approved issues on GitHub with `gh`, after showing what will be filed and where, and closes them when the fix is done |
 | `fix` | Implements one approved issue against its acceptance criteria |
 | `plan` | Suggests a fix order by priority; accepting it approves the drafts in it |
 | `next` | Fixes the next item of the plan and asks before continuing |
