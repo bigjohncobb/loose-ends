@@ -247,5 +247,34 @@ class LedgerTest(unittest.TestCase):
         return p
 
 
+    # --- plan
+    def test_plan_suggest_orders_waves(self):
+        self.merge([finding("a:bulk:low", "low"), finding("a:undo:big", "high", "L"),
+                    finding("a:api:quick", "medium", "S"), finding("b:api:bug", "medium", "S", tracker="Bug"),
+                    finding("a:search:mid", "medium", "M")])
+        r = self.run_cli("plan")
+        ids = r.stdout.strip().splitlines()[-1]
+        # quick wins (bug first), then high larger, then medium larger; low deferred
+        self.assertEqual(ids, "ids: LE-004,LE-003,LE-002,LE-005")
+        self.assertIn("1 deferred", r.stdout)
+        self.assertIn("LE-001", self.run_cli("plan", "--include-low").stdout.splitlines()[-1])
+
+    def test_plan_set_approve_and_next(self):
+        self.merge([finding("a:bulk:one"), finding("a:undo:two"), finding("a:api:three")])
+        self.assertEqual(self.run_cli("plan", "--set", "LE-002,LE-001", ok=False).returncode, 1)
+        self.run_cli("plan", "--set", "LE-002,LE-001", "--approve")
+        led = self.ledger()
+        self.assertEqual([f["status"] for f in led["findings"]], ["approved", "approved", "draft"])
+        self.assertTrue(self.run_cli("plan", "--next").stdout.startswith("LE-002\tapproved\t0 of 2"))
+        self.run_cli("done", "LE-002")
+        self.assertTrue(self.run_cli("plan", "--next").stdout.startswith("LE-001"))
+        plan = open(os.path.join(self.dir, "loose-ends", "PLAN.md")).read()
+        self.assertIn("[x] LE-002", plan)
+        self.assertIn("Next: LE-001", plan)
+        self.run_cli("dismiss", "LE-001", "--reason", "later")
+        self.assertIn("plan complete", self.run_cli("plan", "--next").stdout)
+        self.run_cli("plan", "--clear")
+        self.assertFalse(os.path.exists(os.path.join(self.dir, "loose-ends", "PLAN.md")))
+
 if __name__ == "__main__":
     unittest.main()

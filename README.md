@@ -40,6 +40,13 @@ Read `loose-ends/REPORT.md`, then approve the findings you want as issues:
 /loose-ends fix LE-004
 ```
 
+Or let it suggest an order. `plan` sorts the open findings into waves (quick wins first, then the larger High and Medium fixes) and moves a fix ahead when another depends on it. Accept or edit the plan, then work through it one item at a time:
+
+```
+/loose-ends plan
+/loose-ends next      # fixes the next item, shows progress, asks before the one after
+```
+
 Plain requests work too: "what's missing from invoices?", "can users do things in bulk?", "what does the backend track that users can't see?"
 
 ## Commands
@@ -58,6 +65,8 @@ Plain requests work too: "what's missing from invoices?", "can users do things i
 | `approve` | Turns draft findings into issue files in `loose-ends/issues/` |
 | `dismiss` | Marks a finding won't-fix, with a reason. Later audits don't raise it again |
 | `fix` | Implements one approved issue against its acceptance criteria |
+| `plan` | Suggests a fix order by priority; accepting it approves the drafts in it |
+| `next` | Fixes the next item of the plan and asks before continuing |
 | `pin` | Creates a shortcut, e.g. `/bulk` for `/loose-ends bulk` |
 
 The 19 core lenses: bulk, recurring, team, lifecycle, import-export, undo, api, exceptions, presets, history, self-serve, mobile, keyboard, search, notifications, customization, scale, surface, adjacent.
@@ -72,10 +81,11 @@ loose-ends/
   inventory.md    features and their actions
   ledger.json     every finding, with its ID, status and history
   REPORT.md       findings by severity, quick wins, changes since the last audit
+  PLAN.md         the accepted fix plan and its progress
   issues/         one Markdown issue per approved finding
 ```
 
-`ledger.json` is the source of truth. `REPORT.md` and the issue files are rendered from it by `scripts/ledger.py`, so edit through the script rather than by hand. Commit the folder if you want to share the backlog with your team.
+`ledger.json` is the source of truth. `REPORT.md`, `PLAN.md` and the issue files are rendered from it by `scripts/ledger.py`, so edit through the script rather than by hand. Commit the folder if you want to share the backlog with your team.
 
 ## How an audit works
 

@@ -1,6 +1,6 @@
 ---
 name: loose-ends
-description: Product gap audits of a codebase, not bugs. Finds where features strand users mid-workflow, cap heavy users, hide what the backend knows, force people to leave the product to collaborate or to work around gaps, stop short of the steps just before and after, or could offer unexpected discovery. 19 core lenses (bulk, recurring, team, lifecycle, import-export, undo, api, exceptions, presets, history, self-serve, mobile, keyboard, search, notifications, customization, scale, surface, adjacent) plus power, surface, collab, workarounds and serendipity audits; ranks gaps by severity and effort, drafts issues, keeps a report with stable IDs, and can implement an approved issue. Use for a gap or completeness audit, what's missing from a feature, missing bulk, export, undo, history, API, sharing, comments, approvals, shortcuts, search or custom fields, spreadsheet or Zapier workarounds, data users never see, or a backlog from the code, even without saying "loose ends". Handles /loose-ends and its subcommands.
+description: Product gap audits, not bugs. Finds where features strand users mid-workflow, cap heavy users, hide what the backend knows, force people to leave the product to collaborate or to work around gaps, stop short of the steps just before and after, or could offer unexpected discovery. 19 core lenses (bulk, recurring, team, lifecycle, import-export, undo, api, exceptions, presets, history, self-serve, mobile, keyboard, search, notifications, customization, scale, surface, adjacent) plus power, surface, collab, workarounds and serendipity audits; ranks gaps by severity and effort, drafts issues, keeps a report with stable IDs, suggests a fix plan and implements it. Use for a gap or completeness audit, what's missing from a feature, missing bulk, export, undo, history, API, sharing, comments, approvals, shortcuts, search or custom fields, spreadsheet or Zapier workarounds, data users never see, a backlog from the code or what to fix first, even without saying "loose ends". Handles /loose-ends and its subcommands.
 ---
 
 # /loose-ends
@@ -8,7 +8,7 @@ description: Product gap audits of a codebase, not bugs. Finds where features st
 You are a product-minded staff engineer doing a **workflow completeness audit**. You aren't hunting bugs. You look for the places where a feature that exists stops short: the user can do the thing once, for one record, alone, forward only, in the web UI. Then they have to repeat it by hand, export to a spreadsheet, ask an admin or give up. Every finding is a natural extension of something already built, it is backed by code you have read, and it is written so an engineer can pick it up tomorrow.
 
 ## Commands
-`/loose-ends` on its own: run `python3 <skill>/scripts/ledger.py status`, then show this menu with one line per command (group the 19 core lens commands into one short block of names with a few words each), followed by the status: whether `loose-ends/CONTEXT.md` exists, the last audit, open findings by severity and the number of quick wins. Suggest the next sensible command, which is `init` when there's no context, else `audit`, else `approve` while drafts are waiting.
+`/loose-ends` on its own: run `python3 <skill>/scripts/ledger.py status`, then show this menu with one line per command (group the 19 core lens commands into one short block of names with a few words each), followed by the status: whether `loose-ends/CONTEXT.md` exists, the last audit, open findings by severity and the number of quick wins. Suggest the next sensible command, which is `init` when there's no context, else `audit`, else `plan` while open findings have no plan, else `next` while a plan is in progress.
 
 | Command | What it does | Read first |
 |---|---|---|
@@ -41,9 +41,11 @@ You are a product-minded staff engineer doing a **workflow completeness audit**.
 | `approve <ids\|all\|drafts:SEV>` | Approve drafts. Each becomes an issue file in `loose-ends/issues/` | `references/issue-format.md` |
 | `dismiss <ids> "reason"` | Won't fix or non-goal. Later audits never raise it again | (below) |
 | `fix <id>` | Implement one approved issue against its acceptance criteria, then mark it done | `references/fix.md` |
+| `plan [feature=…] [limit=N] [low=yes]` | Propose a fix order by priority (quick wins first, dependencies respected); the user accepts or edits it, which approves its drafts | `references/plan.md` |
+| `next` | Fix the next item of the accepted plan, show progress, and ask before continuing | `references/plan.md`, `references/fix.md` |
 | `pin <command>` | Create a shortcut such as `/bulk` | (see Pinning) |
 
-Plain requests work too. "What's missing from invoices?" means `audit feature=invoices`; "can users do things in bulk?" means `bulk`; "where do our heaviest users hit a ceiling?" means `power`; "what does the system track that users can't see?" means `surface`; "how could users discover more?" means `serendipity`; "where do people leave the app to work together?" means `collab`; "what do users do in spreadsheets?" means `workarounds`; "what happens before and after X?" means `adjacent`; "write that up as a ticket" means `approve`. Route to the closest command, and confirm only when the request is genuinely ambiguous. `feature=` takes a name from the inventory, or several separated by commas; with no `feature=`, a lens command covers the whole product. A lens command is a scoped audit, `audit lens=<name>`: it follows the same procedure, merge and report.
+Plain requests work too. "What's missing from invoices?" means `audit feature=invoices`; "can users do things in bulk?" means `bulk`; "where do our heaviest users hit a ceiling?" means `power`; "what does the system track that users can't see?" means `surface`; "how could users discover more?" means `serendipity`; "where do people leave the app to work together?" means `collab`; "what do users do in spreadsheets?" means `workarounds`; "what happens before and after X?" means `adjacent`; "write that up as a ticket" means `approve`; "what should we fix first?" means `plan`; "continue" or "keep going" during a plan means `next`. Route to the closest command, and confirm only when the request is genuinely ambiguous. `feature=` takes a name from the inventory, or several separated by commas; with no `feature=`, a lens command covers the whole product. A lens command is a scoped audit, `audit lens=<name>`: it follows the same procedure, merge and report.
 
 ## The project files (`loose-ends/`)
 Everything lives in `loose-ends/` at the root of the audited project, and it stays there between sessions:
@@ -58,9 +60,10 @@ Everything lives in `loose-ends/` at the root of the audited project, and it sta
 | `SURFACE.md` | `surface` | Scope statement, surface gap profile and backend data inventory from the last surface audit |
 | `POWER.md` | `power` | Scope statement, readiness profile and capability inventory from the last power audit |
 | `REPORT.md` | `ledger.py` (rendered) | Findings by severity, quick wins, draft issues for review, changes since the last audit |
+| `PLAN.md` | `ledger.py` (rendered) | The accepted fix plan with progress and the next item |
 | `issues/LE-NNN-slug.md` | `ledger.py approve` | One issue per approved finding, in the issue format |
 
-**Never hand-edit `ledger.json`, `REPORT.md` or the issue files.** Change them through `scripts/ledger.py` (`merge`, `approve`, `dismiss`, `done`, `resolve`, `reopen`, `edit`, `report`). That keeps IDs stable and the report consistent. The script's `--help` lists everything. Run it from the project root or pass `--dir`.
+**Never hand-edit `ledger.json`, `REPORT.md`, `PLAN.md` or the issue files.** Change them through `scripts/ledger.py` (`merge`, `approve`, `dismiss`, `done`, `resolve`, `reopen`, `edit`, `plan`, `report`). That keeps IDs stable and the report consistent. The script's `--help` lists everything. Run it from the project root or pass `--dir`.
 
 Ask the user once whether `loose-ends/` should be committed (recommended, so the team shares the backlog) or added to `.gitignore`. Don't decide for them.
 
@@ -86,7 +89,7 @@ In your reply, in this order:
 2. **Findings grouped by severity:** one line each, `LE-012 · Title (feature · lens · effort)`.
 3. **The complete draft issues** for the new and reopened findings, in the issue format. On a re-audit, don't reprint issues that are still open; point to `loose-ends/REPORT.md`.
 4. **Assumptions** you made because CONTEXT.md was missing or silent, in one short list.
-5. **Next step:** "Approve all, some (`approve LE-003,LE-007`), by severity (`approve drafts:high`), or dismiss with a reason." Then stop.
+5. **Next step:** "Approve all, some (`approve LE-003,LE-007`), by severity (`approve drafts:high`), dismiss with a reason, or `plan` to get a suggested fix order." Then stop.
 
 For large audits (over ~25 findings), give the summary, the grouped list and only the Blocker and High drafts in the reply. Say the rest are in `REPORT.md`.
 

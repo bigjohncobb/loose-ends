@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 — 2026-12-11
+- **`plan` command** (`references/plan.md`): suggests a fix order for the open findings in waves. Quick wins (Blocker, High or Medium with Small effort) come first, then larger High fixes, then larger Medium ones; Low findings are deferred unless asked for. Claude then moves items where one fix depends on another or two touch the same files, and says why. The user accepts or edits the plan, and accepting it approves the drafts in it.
+- **`next` command:** fixes the next plan item through the usual `fix` steps, marks it done, shows progress and asks before starting the next one. "Do the rest of wave 1" covers exactly those items and still stops at a failure or a large change.
+- **`ledger.py plan`** (`--suggest`, `--set IDS --approve`, `--next`, `--clear`) stores the plan in the ledger and renders `loose-ends/PLAN.md` and a "Fix plan" section in REPORT.md.
+- Tests: 21.
+
 ## 0.5.1 — 2026-12-11
 Fixes in `ledger.py`:
 - **A finding with a wrong field type no longer breaks the ledger.** Text fields, acceptance criteria, evidence, instances and interpretations are type-checked before anything is saved. Before, a list in a text field was saved and every later `merge` and `report` crashed.

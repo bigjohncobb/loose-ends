@@ -18,6 +18,8 @@ Usage:
   ledger.py reopen IDS                    back to draft
   ledger.py edit ID FIELD VALUE           change severity|effort|tracker|verified or a text field
                                           (title|feature|current|expected|context|scope|interpretations)
+  ledger.py plan [--suggest|--set IDS [--approve]|--next|--clear]
+                                          suggest a fix order in waves, accept it (PLAN.md), get the next item
   ledger.py show ID                       print the issue markdown
   ledger.py report                        re-render REPORT.md
 
@@ -114,6 +116,7 @@ def paths(project):
         "issues": os.path.join(base, "issues"),
         "context": os.path.join(base, "CONTEXT.md"),
         "inventory": os.path.join(base, "inventory.md"),
+        "plan": os.path.join(base, "PLAN.md"),
     }
 
 
@@ -527,6 +530,165 @@ def cmd_edit(args):
     print(f"{fid} {field}: {short(old)} -> {short(value)}")
 
 
+# ---------------------------------------------------------------- plan
+
+WAVES = [
+    ("quick-wins", "Quick wins", "Blocker, High or Medium with Small effort"),
+    ("high-larger", "High impact, larger", "Blocker or High with Medium or Large effort"),
+    ("medium-larger", "Medium, larger", "Medium with Medium or Large effort"),
+    ("low", "Low", "Low severity; deferred unless asked for"),
+]
+
+
+def wave_of(f):
+    if f["severity"] == "low":
+        return "low"
+    if f["effort"] == "S":
+        return "quick-wins"
+    return "high-larger" if f["severity"] in ("blocker", "high") else "medium-larger"
+
+
+def plan_sort_key(f):
+    # approved first (the user already said yes), regressions next, then severity,
+    # bugs before features, and findings of one feature together so a fix session stays in one area
+    return (f["status"] != "approved", not f.get("regressed"), SEVERITIES.index(f["severity"]),
+            f["tracker"] != "Bug", f["feature"].lower(), EFFORTS.index(f["effort"]), f["id"])
+
+
+def suggest_plan(led, feature=None, include_low=False, limit=None):
+    rows = [f for f in led["findings"] if f["status"] in OPEN]
+    if feature:
+        fl = feature.lower()
+        rows = [f for f in rows if fl in (f["feature"].lower(), f["key"].split(":")[0])]
+    waves = []
+    for key, name, rule in WAVES:
+        items = sorted([f for f in rows if wave_of(f) == key], key=plan_sort_key)
+        waves.append({"key": key, "name": name, "rule": rule, "items": items,
+                      "deferred": key == "low" and not include_low})
+    if limit:
+        left = limit
+        for w in waves:
+            if w["deferred"]:
+                continue
+            w["items"], over = w["items"][:left], w["items"][left:]
+            left -= len(w["items"])
+            w["cut"] = len(over)
+    return waves
+
+
+def plan_items(led):
+    plan = led.get("plan") or {}
+    idx = by_id(led)
+    return [idx[i] for i in plan.get("items", []) if i in idx]
+
+
+def plan_next(led):
+    return next((f for f in plan_items(led) if f["status"] in OPEN), None)
+
+
+def effort_mix(items):
+    return " · ".join(f"{sum(f['effort'] == e for f in items)} {e}" for e in EFFORTS
+                      if any(f["effort"] == e for f in items))
+
+
+def plan_line(f, n=None):
+    mark = {"done": "[x]", "resolved": "[x]", "dismissed": "[-]"}.get(f["status"], "[ ]")
+    num = f"{n}. " if n is not None else ""
+    return (f"{num}{mark} {f['id']} · {f['title']} ({f['feature']} · {f['severity']} · {f['effort']})"
+            + (f" — {f['status']}" if f["status"] not in ("approved", "done") else ""))
+
+
+def render_plan(project, led):
+    p = paths(project)
+    items = plan_items(led)
+    if not items:
+        if os.path.exists(p["plan"]):
+            os.remove(p["plan"])
+        return
+    done = [f for f in items if f["status"] in CLOSED]
+    nxt = plan_next(led)
+    L = ["# Fix plan", "",
+         "_Rendered by `ledger.py` from `ledger.json`. Change it with `/loose-ends plan`; work it with `/loose-ends next`._", "",
+         f"Accepted {led['plan'].get('created', '?')}. Progress: {len(done)} of {len(items)} closed"
+         + (f". Next: {nxt['id']} · {nxt['title']}." if nxt else ". Plan complete."), ""]
+    for i, f in enumerate(items, 1):
+        L.append(plan_line(f, i))
+    L.append("")
+    with open(p["plan"], "w", encoding="utf-8") as fh:
+        fh.write("\n".join(L))
+
+
+def cmd_plan(args):
+    led = load(args.dir)
+    if args.clear:
+        led.pop("plan", None)
+        save(args.dir, led)
+        render_report(args.dir, led)
+        print("plan cleared")
+        return
+    if args.set:
+        ids = resolve_ids(led, args.set)
+        idx = by_id(led)
+        closed = [i for i in ids if idx[i]["status"] not in OPEN]
+        if closed:
+            die("plan items must be open: " + ", ".join(f"{i} ({idx[i]['status']})" for i in closed), 1)
+        drafts = [i for i in ids if idx[i]["status"] == "draft"]
+        if drafts and not args.approve:
+            die("these are drafts; accepting a plan approves them, so pass --approve: " + ", ".join(drafts), 1)
+        led["plan"] = {"created": today(), "items": ids}
+        save(args.dir, led)
+        if drafts:
+            set_status(args, drafts, "approved", "approved (in fix plan)")
+            led = load(args.dir)
+        render_report(args.dir, led)
+        print(f"plan set: {len(ids)} items ({effort_mix([idx[i] for i in ids])}); {paths(args.dir)['plan']}")
+        return
+    if args.next:
+        f = plan_next(led)
+        if not led.get("plan"):
+            die("no plan; run `ledger.py plan --suggest` and `plan --set` first", 1)
+        if f is None:
+            print("plan complete")
+            return
+        items = plan_items(led)
+        closed = sum(x["status"] in CLOSED for x in items)
+        print(f"{f['id']}\t{f['status']}\t{closed} of {len(items)} closed\t{f['title']}")
+        return
+    if led.get("plan") and not args.suggest:
+        items = plan_items(led)
+        closed = sum(f["status"] in CLOSED for f in items)
+        print(f"plan accepted {led['plan'].get('created')}: {closed} of {len(items)} closed")
+        for i, f in enumerate(items, 1):
+            print("  " + plan_line(f, i))
+        nxt = plan_next(led)
+        print(f"next: {nxt['id']} · {nxt['title']}" if nxt else "plan complete")
+        return
+    waves = suggest_plan(led, args.feature, args.include_low, args.limit)
+    n = 0
+    total = []
+    for w in waves:
+        if not w["items"] and not w.get("cut"):
+            continue
+        if w["deferred"]:
+            print(f"\n{w['name']}: {len(w['items'])} deferred (add --include-low to plan them)")
+            continue
+        if not w["items"]:
+            print(f"\nWave: {w['name']}: {w['cut']} cut by --limit")
+            continue
+        print(f"\nWave: {w['name']} ({w['rule']}): {len(w['items'])}, effort {effort_mix(w['items'])}")
+        for f in w["items"]:
+            n += 1
+            total.append(f)
+            print(f"  {n}. {f['id']}  {f['status']:<8} {f['severity']:<7} {f['effort']}  {f['feature']}: {f['title']}")
+        if w.get("cut"):
+            print(f"  … {w['cut']} more cut by --limit")
+    if not total:
+        print("nothing open to plan")
+        return
+    print(f"\nsuggested: {len(total)} items, effort {effort_mix(total)}")
+    print("ids: " + ",".join(f["id"] for f in total))
+
+
 def cmd_show(args):
     led = load(args.dir)
     fid = resolve_ids(led, [args.id])[0]
@@ -684,6 +846,13 @@ def render_report(project, led):
               "Check each in the code; `resolve` it if the gap is gone, keep it if the audit missed it.", ""]
         L += table(stale) + [""]
 
+    pitems = plan_items(led)
+    if pitems:
+        nxt = plan_next(led)
+        pc = sum(f["status"] in CLOSED for f in pitems)
+        L += ["## Fix plan", "", f"{pc} of {len(pitems)} closed"
+              + (f"; next: {nxt['id']} · {nxt['title']}" if nxt else "; complete") + ". See `PLAN.md`.", ""]
+
     qw = quick_wins(led)
     if qw:
         L += ["## Quick wins", "", "Blocker, High or Medium impact with Small effort.", ""] + table(qw) + [""]
@@ -762,6 +931,7 @@ def render_report(project, led):
 
     with open(p["report"], "w", encoding="utf-8") as fh:
         fh.write("\n".join(L))
+    render_plan(project, led)
 
 
 # ---------------------------------------------------------------- cli
@@ -799,6 +969,16 @@ def main(argv=None):
     e.add_argument("field", choices=["severity", "effort", "tracker", "verified"] + EDIT_TEXT)
     e.add_argument("value")
     e.set_defaults(fn=cmd_edit)
+    pl = sub.add_parser("plan")
+    pl.add_argument("--suggest", action="store_true", help="suggest an order even if a plan exists")
+    pl.add_argument("--feature")
+    pl.add_argument("--include-low", action="store_true")
+    pl.add_argument("--limit", type=int)
+    pl.add_argument("--set", nargs="+", metavar="IDS", help="accept a plan in this order")
+    pl.add_argument("--approve", action="store_true", help="with --set: approve the drafts in it")
+    pl.add_argument("--next", action="store_true", help="print the next open plan item")
+    pl.add_argument("--clear", action="store_true")
+    pl.set_defaults(fn=cmd_plan)
     sh = sub.add_parser("show")
     sh.add_argument("id")
     sh.set_defaults(fn=cmd_show)
