@@ -4,7 +4,7 @@
 
 ## `plan [feature=…] [limit=N] [low=yes]`
 
-1. **Get the mechanical order.** Run `findings.py plan --suggest` (add `--feature F`, `--limit N`, `--include-low`). It sorts open findings into waves:
+1. **Get the mechanical order.** Run `findings.py plan --suggest` (add `--feature F`, `--limit N`, `--include-low`). After a `decide` session, add `--approved-only`: the plan then orders what the user chose to build, Low included, and leaves out undecided drafts. If drafts are still undecided and no `decide` has run, offer `decide` first, in one line. It sorts open findings into waves:
    0. **Data loss and security:** findings with a `risk` (`data-loss`, `security`), whatever their effort.
    1. **Quick wins:** Blocker, High or Medium with low effort.
    2. **High impact, larger:** Blocker or High with medium, high or xhigh effort.

@@ -25,6 +25,9 @@ Evidence:
 
 Workaround today: Admin panel, server shell or logs: Likely: the user notices favicons or snapshots never appear, searches the docs or issue tracker, and asks the admin to check the container environment.
 
+In the issue tracker:
+- Related: [#1249](https://github.com/sissbruecker/linkding/issues/1249) Background tasks queue but don't execute (Huey not running) (open). Tasks queue but never run; owner's first guess is LD_DISABLE_BACKGROUND_TASKS, user couldn't tell
+
 Instances (same root cause):
 - Favicons (tasks.py:109)
 - Preview images (tasks.py:115)

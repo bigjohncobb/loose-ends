@@ -20,6 +20,7 @@
 - No first-party native mobile apps; community apps cover that. (inferred, README "community projects")
 - linkding stays minimal: no real-time collaborative editing, no team workspaces, no comments on bookmarks. Sharing is read-only publishing to other users or guests. (inferred, README "minimal" and CONTRIBUTING note)
 - No hosted or multi-tenant billing; it's self-hosted. (inferred)
+- linkding stays a minimal bookmark manager: no automation, feed-reading or reminder features (e.g. auto-add from web feeds, read-later reminders, rule engines beyond URL-to-tag, imports from other services' formats, per-bookmark public sharing). Webhooks and full-text snapshot search are deferred, not ruled out. (decided 2026-12-13, `decide`)
 
 ## Accepted conventions
 - Bulk operations the UI lacks can be done in the Django admin by staff users; this is documented in `docs/admin.md`. A gap that the admin covers is Low at most, unless regular users can't reach the admin. (inferred)

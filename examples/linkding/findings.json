@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "next_id": 59,
+  "next_id": 62,
   "audits": [
     {
       "n": 1,
@@ -166,6 +166,29 @@
         "differs": 0,
         "not_refound": 0
       }
+    },
+    {
+      "n": 6,
+      "date": "2026-12-13",
+      "scope": {
+        "features": [
+          "*"
+        ],
+        "lenses": [
+          "serendipity"
+        ]
+      },
+      "commit": "33a9c58",
+      "note": null,
+      "summary": {
+        "new": 3,
+        "still_open": 0,
+        "reopened": 0,
+        "suppressed": 0,
+        "changed": 0,
+        "differs": 0,
+        "not_refound": 0
+      }
     }
   ],
   "findings": [
@@ -239,11 +262,28 @@
           "audit": 5,
           "date": "2026-12-12",
           "event": "approved (in fix plan)"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker requested: #797"
         }
       ],
       "categories": {
         "power": "search-filtering"
-      }
+      },
+      "tracker_refs": [
+        {
+          "number": 797,
+          "relation": "requested",
+          "source": "sissbruecker/linkding",
+          "title": "[feature request] Indicator it the bookmark list that a page has an HTML Snapshot",
+          "url": "https://github.com/sissbruecker/linkding/issues/797",
+          "state": "open",
+          "thumbs": 4,
+          "note": "Asks to see which bookmarks have an HTML snapshot; user tags 'page_captured' by hand as a workaround"
+        }
+      ]
     },
     {
       "key": "archiving-assets:exceptions:snapshot-failure-reason",
@@ -379,7 +419,7 @@
       "confirmed_in_ui": false,
       "confidence": "high",
       "id": "LE-003",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -392,10 +432,37 @@
           "audit": 5,
           "date": "2026-12-12",
           "event": "updated (partial merge)"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker requested: #456"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: quick-wins batch: user chose defer all"
         }
       ],
       "categories": {
         "power": "bulk-scale"
+      },
+      "tracker_refs": [
+        {
+          "number": 456,
+          "relation": "requested",
+          "source": "sissbruecker/linkding",
+          "title": "[Feature Request] On demand Internet Archive integration",
+          "url": "https://github.com/sissbruecker/linkding/issues/456",
+          "state": "open",
+          "thumbs": 11,
+          "note": "Button to send already-saved bookmarks to the Internet Archive on demand; no maintainer reply"
+        }
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "quick-wins batch: user chose defer all",
+        "date": "2026-12-13"
       }
     },
     {
@@ -446,7 +513,7 @@
       "confirmed_in_ui": false,
       "confidence": "medium",
       "id": "LE-004",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -454,10 +521,37 @@
           "audit": 1,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker requested: #609"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: linkding stays minimal, but these are the most-wanted scope requests (#492, #609)"
         }
       ],
       "categories": {
         "power": "search-filtering"
+      },
+      "tracker_refs": [
+        {
+          "number": 609,
+          "relation": "requested",
+          "source": "sissbruecker/linkding",
+          "title": "[Feature request] Download webpage contents for better searching",
+          "url": "https://github.com/sissbruecker/linkding/issues/609",
+          "state": "open",
+          "thumbs": 14,
+          "note": "Owner: 'Currently not really interested in adding this, but I'll keep the issue open for now'; #1272 (search in snapshots) pointed here"
+        }
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "linkding stays minimal, but these are the most-wanted scope requests (#492, #609)",
+        "date": "2026-12-13"
       }
     },
     {
@@ -512,7 +606,7 @@
       "confirmed_in_ui": false,
       "confidence": "high",
       "id": "LE-005",
-      "status": "draft",
+      "status": "dismissed",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -525,11 +619,40 @@
           "audit": 5,
           "date": "2026-12-12",
           "event": "updated (partial merge)"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker declined: #1127"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided never: declined by the owner in #1127: deleting assets in the admin UI is good enough"
         }
       ],
       "categories": {
         "surface": "usage",
         "power": "bulk-scale"
+      },
+      "tracker_refs": [
+        {
+          "number": 1127,
+          "relation": "declined",
+          "source": "sissbruecker/linkding",
+          "title": "Feature Request: Batch delete uploaded files.",
+          "url": "https://github.com/sissbruecker/linkding/issues/1127",
+          "state": "closed",
+          "state_reason": "completed",
+          "thumbs": 0,
+          "note": "Owner on batch-deleting uploaded files/snapshots: 'You can delete all bookmark assets through the admin UI... IMO that is good enough.'"
+        }
+      ],
+      "dismiss_reason": "declined by the owner in #1127: deleting assets in the admin UI is good enough",
+      "decision": {
+        "value": "never",
+        "reason": "declined by the owner in #1127: deleting assets in the admin UI is good enough",
+        "date": "2026-12-13"
       }
     },
     {
@@ -588,7 +711,7 @@
         "power": "bulk-scale"
       },
       "id": "LE-006",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -601,8 +724,36 @@
           "audit": 5,
           "date": "2026-12-12",
           "event": "updated (partial merge)"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker related: #673"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: Low batch: user chose defer all"
         }
-      ]
+      ],
+      "tracker_refs": [
+        {
+          "number": 673,
+          "relation": "related",
+          "source": "sissbruecker/linkding",
+          "title": "Do not create multiple queued tasks for snapshots",
+          "url": "https://github.com/sissbruecker/linkding/issues/673",
+          "state": "closed",
+          "state_reason": "completed",
+          "thumbs": 0,
+          "note": "Owner: 'One thing I definitely want to add is that the UI updates when the snapshot is done'"
+        }
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "Low batch: user chose defer all",
+        "date": "2026-12-13"
+      }
     },
     {
       "key": "archiving-assets:bulk:refresh-favicons-previews",
@@ -649,7 +800,7 @@
       "confirmed_in_ui": false,
       "confidence": "high",
       "id": "LE-007",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -662,10 +813,20 @@
           "audit": 5,
           "date": "2026-12-12",
           "event": "updated (partial merge)"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: Low batch: user chose defer all"
         }
       ],
       "categories": {
         "power": "bulk-scale"
+      },
+      "decision": {
+        "value": "later",
+        "reason": "Low batch: user chose defer all",
+        "date": "2026-12-13"
       }
     },
     {
@@ -837,11 +998,43 @@
           "audit": 5,
           "date": "2026-12-12",
           "event": "approved (in fix plan)"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker requested: #68"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker related: #1219"
         }
       ],
       "categories": {
         "power": "bulk-scale"
-      }
+      },
+      "tracker_refs": [
+        {
+          "number": 68,
+          "relation": "requested",
+          "source": "sissbruecker/linkding",
+          "title": "Add Url Health Function",
+          "url": "https://github.com/sissbruecker/linkding/issues/68",
+          "state": "open",
+          "thumbs": 40,
+          "note": "Owner: 'Not ATM, but it's a reasonable idea'; #324, #674, #1242, #1313 closed as dupes; community linkding-healthcheck"
+        },
+        {
+          "number": 1219,
+          "relation": "related",
+          "source": "sissbruecker/linkding",
+          "title": "[Feature] Add 'dead link' attribute",
+          "url": "https://github.com/sissbruecker/linkding/issues/1219",
+          "state": "open",
+          "thumbs": 6,
+          "note": "Proposes an is_dead flag that points the title to the Internet Archive snapshot"
+        }
+      ]
     },
     {
       "key": "bookmarks:mobile:bulk-edit-on-mobile",
@@ -886,7 +1079,7 @@
       "confirmed_in_ui": false,
       "confidence": "high",
       "id": "LE-010",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -899,10 +1092,20 @@
           "audit": 5,
           "date": "2026-12-12",
           "event": "updated (partial merge)"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: real on mobile, but not now"
         }
       ],
       "categories": {
         "power": "bulk-scale"
+      },
+      "decision": {
+        "value": "later",
+        "reason": "real on mobile, but not now",
+        "date": "2026-12-13"
       }
     },
     {
@@ -981,7 +1184,7 @@
       "confirmed_in_ui": false,
       "confidence": "high",
       "id": "LE-011",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -989,6 +1192,16 @@
           "audit": 1,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker related: #1224"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: Low batch: user chose defer all"
         }
       ],
       "workaround": {
@@ -998,6 +1211,23 @@
       },
       "categories": {
         "power": "speed-keyboard"
+      },
+      "tracker_refs": [
+        {
+          "number": 1224,
+          "relation": "related",
+          "source": "sissbruecker/linkding",
+          "title": "[feature] Option to disable confirmation dialog on \"Mark as read\" action",
+          "url": "https://github.com/sissbruecker/linkding/issues/1224",
+          "state": "open",
+          "thumbs": 3,
+          "note": "Option to skip the confirmation on 'Mark as read'; a commenter wants the same for tag deletion"
+        }
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "Low batch: user chose defer all",
+        "date": "2026-12-13"
       }
     },
     {
@@ -1048,7 +1278,7 @@
         "surface": "fields"
       },
       "id": "LE-012",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 4,
       "history": [
@@ -1056,8 +1286,36 @@
           "audit": 1,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker declined: #85"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: 2021 decline (#85) predates sort-by-modified; no new demand"
         }
-      ]
+      ],
+      "tracker_refs": [
+        {
+          "number": 85,
+          "relation": "declined",
+          "source": "sissbruecker/linkding",
+          "title": "Expose `date_added` in UI",
+          "url": "https://github.com/sissbruecker/linkding/issues/85",
+          "state": "closed",
+          "state_reason": "completed",
+          "thumbs": 1,
+          "note": "Owner: 'Showing the edited date would be little effort, but here I would prefer to keep the bookmark items as clean as possible' (2021, before sort-by-modified shipped)"
+        }
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "2021 decline (#85) predates sort-by-modified; no new demand",
+        "date": "2026-12-13"
+      }
     },
     {
       "key": "bookmarks:bulk:add-multiple-urls",
@@ -1107,7 +1365,7 @@
       "confirmed_in_ui": false,
       "confidence": "medium",
       "id": "LE-013",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -1115,10 +1373,37 @@
           "audit": 1,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker requested: #186"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: Low batch: user chose defer all"
         }
       ],
       "categories": {
         "power": "bulk-scale"
+      },
+      "tracker_refs": [
+        {
+          "number": 186,
+          "relation": "requested",
+          "source": "sissbruecker/linkding",
+          "title": "Importing From Text File",
+          "url": "https://github.com/sissbruecker/linkding/issues/186",
+          "state": "open",
+          "thumbs": 4,
+          "note": "Import a plain list of URLs; owner: 'Not so sure... Let's see if there is interest'"
+        }
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "Low batch: user chose defer all",
+        "date": "2026-12-13"
       }
     },
     {
@@ -1325,7 +1610,7 @@
       "confirmed_in_ui": false,
       "confidence": "high",
       "id": "LE-016",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -1333,10 +1618,37 @@
           "audit": 1,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker requested: #69"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: quick-wins batch: user chose defer all"
         }
       ],
       "categories": {
         "power": "import-export"
+      },
+      "tracker_refs": [
+        {
+          "number": 69,
+          "relation": "requested",
+          "source": "sissbruecker/linkding",
+          "title": "Tag generation when importing",
+          "url": "https://github.com/sissbruecker/linkding/issues/69",
+          "state": "open",
+          "thumbs": 16,
+          "note": "Owner: 'I'll leave this open for now if someone wants to work on providing an option to convert folders to tags'"
+        }
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "quick-wins batch: user chose defer all",
+        "date": "2026-12-13"
       }
     },
     {
@@ -1391,7 +1703,7 @@
       "confirmed_in_ui": false,
       "confidence": "high",
       "id": "LE-017",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -1399,10 +1711,38 @@
           "audit": 1,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker related: #202"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: larger Medium batch: user chose defer all"
         }
       ],
       "categories": {
         "power": "performance"
+      },
+      "tracker_refs": [
+        {
+          "number": 202,
+          "relation": "related",
+          "source": "sissbruecker/linkding",
+          "title": "Errors when importing many bookmarks (Server Errors 500, 405 and more)",
+          "url": "https://github.com/sissbruecker/linkding/issues/202",
+          "state": "closed",
+          "state_reason": "completed",
+          "thumbs": 0,
+          "note": "4,100-bookmark Pinboard import gave no feedback and partial results; owner points to LD_REQUEST_TIMEOUT"
+        }
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "larger Medium batch: user chose defer all",
+        "date": "2026-12-13"
       }
     },
     {
@@ -1448,7 +1788,7 @@
       "confirmed_in_ui": false,
       "confidence": "high",
       "id": "LE-018",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -1456,10 +1796,20 @@
           "audit": 1,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: quick-wins batch: user chose defer all"
         }
       ],
       "categories": {
         "power": "import-export"
+      },
+      "decision": {
+        "value": "later",
+        "reason": "quick-wins batch: user chose defer all",
+        "date": "2026-12-13"
       }
     },
     {
@@ -1531,7 +1881,7 @@
       "confirmed_in_ui": false,
       "confidence": "high",
       "id": "LE-019",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -1539,10 +1889,20 @@
           "audit": 1,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: larger Medium batch: user chose defer all"
         }
       ],
       "categories": {
         "power": "import-export"
+      },
+      "decision": {
+        "value": "later",
+        "reason": "larger Medium batch: user chose defer all",
+        "date": "2026-12-13"
       }
     },
     {
@@ -1587,7 +1947,7 @@
       "confirmed_in_ui": false,
       "confidence": "medium",
       "id": "LE-020",
-      "status": "draft",
+      "status": "dismissed",
       "first_seen": 1,
       "last_seen": 3,
       "history": [
@@ -1595,8 +1955,19 @@
           "audit": 1,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided never: linkding stays a minimal bookmark manager: no automation, feed-reading or reminder features"
         }
-      ]
+      ],
+      "dismiss_reason": "linkding stays a minimal bookmark manager: no automation, feed-reading or reminder features",
+      "decision": {
+        "value": "never",
+        "reason": "linkding stays a minimal bookmark manager: no automation, feed-reading or reminder features",
+        "date": "2026-12-13"
+      }
     },
     {
       "key": "import-export-api:api:bulk-bookmark-actions",
@@ -1663,11 +2034,28 @@
           "audit": 5,
           "date": "2026-12-12",
           "event": "approved (in fix plan)"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker requested: #598"
         }
       ],
       "categories": {
         "power": "api"
-      }
+      },
+      "tracker_refs": [
+        {
+          "number": 598,
+          "relation": "requested",
+          "source": "sissbruecker/linkding",
+          "title": "[Feature request] Bulk Archive API",
+          "url": "https://github.com/sissbruecker/linkding/issues/598",
+          "state": "open",
+          "thumbs": 1,
+          "note": "Bulk archive by an array of IDs via the API"
+        }
+      ]
     },
     {
       "key": "import-export-api:api:bookmark-action-parity",
@@ -1808,7 +2196,7 @@
       "confirmed_in_ui": false,
       "confidence": "medium",
       "id": "LE-023",
-      "status": "draft",
+      "status": "dismissed",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -1816,10 +2204,38 @@
           "audit": 1,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker declined: #1115"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided never: declined by the owner in #1115: 'No plans'"
         }
       ],
       "categories": {
         "power": "api"
+      },
+      "tracker_refs": [
+        {
+          "number": 1115,
+          "relation": "declined",
+          "source": "sissbruecker/linkding",
+          "title": "How to efficiently detect deleted items via API",
+          "url": "https://github.com/sissbruecker/linkding/issues/1115",
+          "state": "open",
+          "thumbs": 0,
+          "note": "Owner: 'There is no other way to detect deleted bookmarks' ... asked for plans: 'No plans'"
+        }
+      ],
+      "dismiss_reason": "declined by the owner in #1115: 'No plans'",
+      "decision": {
+        "value": "never",
+        "reason": "declined by the owner in #1115: 'No plans'",
+        "date": "2026-12-13"
       }
     },
     {
@@ -1874,7 +2290,7 @@
       "confirmed_in_ui": false,
       "confidence": "high",
       "id": "LE-024",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -1882,10 +2298,20 @@
           "audit": 1,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: quick-wins batch: user chose defer all"
         }
       ],
       "categories": {
         "power": "api"
+      },
+      "decision": {
+        "value": "later",
+        "reason": "quick-wins batch: user chose defer all",
+        "date": "2026-12-13"
       }
     },
     {
@@ -1932,7 +2358,7 @@
       "confirmed_in_ui": false,
       "confidence": "medium",
       "id": "LE-025",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -1940,10 +2366,37 @@
           "audit": 1,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker requested: #492"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: linkding stays minimal, but these are the most-wanted scope requests (#492, #609)"
         }
       ],
       "categories": {
         "power": "api"
+      },
+      "tracker_refs": [
+        {
+          "number": 492,
+          "relation": "requested",
+          "source": "sissbruecker/linkding",
+          "title": "Feature idea: webhooks",
+          "url": "https://github.com/sissbruecker/linkding/issues/492",
+          "state": "open",
+          "thumbs": 18,
+          "note": "Owner doubts a generic mechanism gives good UX (prefers per-service integrations), not a no; many follow-up requests"
+        }
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "linkding stays minimal, but these are the most-wanted scope requests (#492, #609)",
+        "date": "2026-12-13"
       }
     },
     {
@@ -1995,7 +2448,7 @@
       "confirmed_in_ui": false,
       "confidence": "high",
       "id": "LE-026",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -2003,10 +2456,20 @@
           "audit": 1,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: Low batch: user chose defer all"
         }
       ],
       "categories": {
         "power": "api"
+      },
+      "decision": {
+        "value": "later",
+        "reason": "Low batch: user chose defer all",
+        "date": "2026-12-13"
       }
     },
     {
@@ -2166,11 +2629,29 @@
           "audit": 5,
           "date": "2026-12-12",
           "event": "approved (in fix plan)"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker partly-done: #1151"
         }
       ],
       "categories": {
         "power": "notifications"
-      }
+      },
+      "tracker_refs": [
+        {
+          "number": 1151,
+          "relation": "partly-done",
+          "source": "sissbruecker/linkding",
+          "title": "[Feature request] rss feed for bundles or tags",
+          "url": "https://github.com/sissbruecker/linkding/issues/1151",
+          "state": "closed",
+          "state_reason": "completed",
+          "thumbs": 0,
+          "note": "Owner: feeds accept the search q parameter, but 'Filtering by bundles doesn't work yet'"
+        }
+      ]
     },
     {
       "key": "sharing-feeds:notifications:feed-newly-shared-items",
@@ -2290,7 +2771,7 @@
       "confirmed_in_ui": false,
       "confidence": "high",
       "id": "LE-030",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 3,
       "history": [
@@ -2298,10 +2779,20 @@
           "audit": 1,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: Low batch: user chose defer all"
         }
       ],
       "categories": {
         "collab": "sharing"
+      },
+      "decision": {
+        "value": "later",
+        "reason": "Low batch: user chose defer all",
+        "date": "2026-12-13"
       }
     },
     {
@@ -2351,7 +2842,7 @@
       "confirmed_in_ui": false,
       "confidence": "high",
       "id": "LE-031",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -2359,10 +2850,38 @@
           "audit": 1,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker related: #1151"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: Low batch: user chose defer all"
         }
       ],
       "categories": {
         "power": "notifications"
+      },
+      "tracker_refs": [
+        {
+          "number": 1151,
+          "relation": "related",
+          "source": "sissbruecker/linkding",
+          "title": "[Feature request] rss feed for bundles or tags",
+          "url": "https://github.com/sissbruecker/linkding/issues/1151",
+          "state": "closed",
+          "state_reason": "completed",
+          "thumbs": 0,
+          "note": "Owner's workaround: copy q from the bookmark URL and append it to a feed URL by hand"
+        }
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "Low batch: user chose defer all",
+        "date": "2026-12-13"
       }
     },
     {
@@ -2417,7 +2936,7 @@
         "power": "collaboration"
       },
       "id": "LE-032",
-      "status": "draft",
+      "status": "dismissed",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -2430,8 +2949,19 @@
           "audit": 5,
           "date": "2026-12-12",
           "event": "updated (partial merge)"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided never: linkding stays a minimal bookmark manager: no automation, feed-reading or reminder features"
         }
-      ]
+      ],
+      "dismiss_reason": "linkding stays a minimal bookmark manager: no automation, feed-reading or reminder features",
+      "decision": {
+        "value": "never",
+        "reason": "linkding stays a minimal bookmark manager: no automation, feed-reading or reminder features",
+        "date": "2026-12-13"
+      }
     },
     {
       "key": "settings-admin:self-serve:account-self-management",
@@ -2481,7 +3011,7 @@
       "confirmed_in_ui": false,
       "confidence": "high",
       "id": "LE-033",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 3,
       "history": [
@@ -2489,8 +3019,36 @@
           "audit": 1,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker related: #172"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: Low batch: user chose defer all"
         }
-      ]
+      ],
+      "tracker_refs": [
+        {
+          "number": 172,
+          "relation": "related",
+          "source": "sissbruecker/linkding",
+          "title": "demo site account delete",
+          "url": "https://github.com/sissbruecker/linkding/issues/172",
+          "state": "closed",
+          "state_reason": "completed",
+          "thumbs": 0,
+          "note": "Demo users ask the owner to delete their accounts by hand; 'An option to delete one's own account would generally seem handy'"
+        }
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "Low batch: user chose defer all",
+        "date": "2026-12-13"
+      }
     },
     {
       "key": "settings-admin:customization:new-user-default-settings",
@@ -2536,7 +3094,7 @@
       "confirmed_in_ui": false,
       "confidence": "medium",
       "id": "LE-034",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -2544,10 +3102,37 @@
           "audit": 1,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker requested: #1221"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: Low batch: user chose defer all"
         }
       ],
       "categories": {
         "power": "collaboration"
+      },
+      "tracker_refs": [
+        {
+          "number": 1221,
+          "relation": "requested",
+          "source": "sissbruecker/linkding",
+          "title": "default user settings for new users & disabling Internet Archive integration",
+          "url": "https://github.com/sissbruecker/linkding/issues/1221",
+          "state": "open",
+          "thumbs": 0,
+          "note": "Default user settings for new users, and admin-wide disable of Internet Archive"
+        }
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "Low batch: user chose defer all",
+        "date": "2026-12-13"
       }
     },
     {
@@ -2599,7 +3184,7 @@
         "surface": "communication"
       },
       "id": "LE-035",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 4,
       "history": [
@@ -2607,8 +3192,18 @@
           "audit": 1,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: Low batch: user chose defer all"
         }
-      ]
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "Low batch: user chose defer all",
+        "date": "2026-12-13"
+      }
     },
     {
       "key": "search-bundles:search:bundle-from-search-query",
@@ -2673,7 +3268,7 @@
       "confirmed_in_ui": false,
       "confidence": "high",
       "id": "LE-036",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -2686,10 +3281,37 @@
           "audit": 5,
           "date": "2026-12-12",
           "event": "updated (partial merge)"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker requested: #1406"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: larger Medium batch: user chose defer all"
         }
       ],
       "categories": {
         "power": "search-filtering"
+      },
+      "tracker_refs": [
+        {
+          "number": 1406,
+          "relation": "requested",
+          "source": "sissbruecker/linkding",
+          "title": "[Feature Request] add support for boolean search operators in bundle search",
+          "url": "https://github.com/sissbruecker/linkding/issues/1406",
+          "state": "open",
+          "thumbs": 0,
+          "note": "Bundle search doesn't support and/or/not like the main search"
+        }
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "larger Medium batch: user chose defer all",
+        "date": "2026-12-13"
       }
     },
     {
@@ -2852,11 +3474,28 @@
           "audit": 5,
           "date": "2026-12-12",
           "event": "approved (in fix plan)"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker requested: #1528"
         }
       ],
       "categories": {
         "power": "bulk-scale"
-      }
+      },
+      "tracker_refs": [
+        {
+          "number": 1528,
+          "relation": "requested",
+          "source": "sissbruecker/linkding",
+          "title": "Automatically clean up unused tags",
+          "url": "https://github.com/sissbruecker/linkding/issues/1528",
+          "state": "open",
+          "thumbs": 1,
+          "note": "Wants unused tags cleaned up automatically; commenter found the unused filter hard to discover"
+        }
+      ]
     },
     {
       "key": "tags:undo:restore-merged-tags",
@@ -2909,7 +3548,7 @@
       "confirmed_in_ui": false,
       "confidence": "high",
       "id": "LE-039",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -2922,10 +3561,20 @@
           "audit": 5,
           "date": "2026-12-12",
           "event": "updated (partial merge)"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: larger Medium batch: user chose defer all"
         }
       ],
       "categories": {
         "power": "bulk-scale"
+      },
+      "decision": {
+        "value": "later",
+        "reason": "larger Medium batch: user chose defer all",
+        "date": "2026-12-13"
       }
     },
     {
@@ -3006,11 +3655,43 @@
           "audit": 5,
           "date": "2026-12-12",
           "event": "approved (in fix plan)"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker requested: #1298"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker requested: #1477"
         }
       ],
       "categories": {
         "power": "api"
-      }
+      },
+      "tracker_refs": [
+        {
+          "number": 1298,
+          "relation": "requested",
+          "source": "sissbruecker/linkding",
+          "title": "[FEATURE REQUEST] Add tag update/delete support to REST API",
+          "url": "https://github.com/sissbruecker/linkding/issues/1298",
+          "state": "open",
+          "thumbs": 6,
+          "note": "PUT/PATCH/DELETE /api/tags/{id}/; renaming is impossible via the API"
+        },
+        {
+          "number": 1477,
+          "relation": "requested",
+          "source": "sissbruecker/linkding",
+          "title": "Feature Request: Include bookmark count in `/api/tags/` endpoint",
+          "url": "https://github.com/sissbruecker/linkding/issues/1477",
+          "state": "open",
+          "thumbs": 1,
+          "note": "bookmark_count on /api/tags/"
+        }
+      ]
     },
     {
       "key": "tags:presets:apply-auto-tagging-existing",
@@ -3060,7 +3741,7 @@
       "confirmed_in_ui": false,
       "confidence": "high",
       "id": "LE-041",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -3073,10 +3754,37 @@
           "audit": 5,
           "date": "2026-12-12",
           "event": "updated (partial merge)"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker requested: #1277"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: quick-wins batch: user chose defer all"
         }
       ],
       "categories": {
         "power": "customization"
+      },
+      "tracker_refs": [
+        {
+          "number": 1277,
+          "relation": "requested",
+          "source": "sissbruecker/linkding",
+          "title": "[Feature Request] Retro active auto tagging?",
+          "url": "https://github.com/sissbruecker/linkding/issues/1277",
+          "state": "open",
+          "thumbs": 0,
+          "note": "Apply auto-tagging rules to existing bookmarks"
+        }
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "quick-wins batch: user chose defer all",
+        "date": "2026-12-13"
       }
     },
     {
@@ -3127,7 +3835,7 @@
       "confirmed_in_ui": false,
       "confidence": "medium",
       "id": "LE-042",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 5,
       "history": [
@@ -3140,10 +3848,20 @@
           "audit": 5,
           "date": "2026-12-12",
           "event": "updated (partial merge)"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: Low batch: user chose defer all"
         }
       ],
       "categories": {
         "power": "search-filtering"
+      },
+      "decision": {
+        "value": "later",
+        "reason": "Low batch: user chose defer all",
+        "date": "2026-12-13"
       }
     },
     {
@@ -3188,7 +3906,7 @@
       "confirmed_in_ui": false,
       "confidence": "medium",
       "id": "LE-043",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 1,
       "last_seen": 3,
       "history": [
@@ -3201,8 +3919,35 @@
           "audit": 5,
           "date": "2026-12-12",
           "event": "updated (partial merge)"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker related: #1104"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: Low batch: user chose defer all"
         }
-      ]
+      ],
+      "tracker_refs": [
+        {
+          "number": 1104,
+          "relation": "related",
+          "source": "sissbruecker/linkding",
+          "title": "Bundle Usability",
+          "url": "https://github.com/sissbruecker/linkding/issues/1104",
+          "state": "open",
+          "thumbs": 4,
+          "note": "Dragging to reorder bundles does nothing in Firefox; no alphabetic sort"
+        }
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "Low batch: user chose defer all",
+        "date": "2026-12-13"
+      }
     },
     {
       "key": "settings-admin:team:transfer-user-bookmarks",
@@ -3259,7 +4004,7 @@
         "collab": "assignment"
       },
       "id": "LE-044",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 2,
       "last_seen": 3,
       "history": [
@@ -3267,8 +4012,18 @@
           "audit": 2,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: Low batch: user chose defer all"
         }
-      ]
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "Low batch: user chose defer all",
+        "date": "2026-12-13"
+      }
     },
     {
       "verified": true,
@@ -3323,7 +4078,7 @@
         "load_bearing": false
       },
       "id": "LE-045",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 3,
       "last_seen": 3,
       "history": [
@@ -3331,8 +4086,50 @@
           "audit": 3,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker requested: #68"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker requested: #1330"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: larger Medium batch: user chose defer all"
         }
-      ]
+      ],
+      "tracker_refs": [
+        {
+          "number": 68,
+          "relation": "requested",
+          "source": "sissbruecker/linkding",
+          "title": "Add Url Health Function",
+          "url": "https://github.com/sissbruecker/linkding/issues/68",
+          "state": "open",
+          "thumbs": 40,
+          "note": "Owner: 'Not ATM, but it's a reasonable idea'; dupes #324, #1242 (asks for scheduled run), #1313 closed into it"
+        },
+        {
+          "number": 1330,
+          "relation": "requested",
+          "source": "sissbruecker/linkding",
+          "title": "[FEATURE REQUEST] Broken Link Detection",
+          "url": "https://github.com/sissbruecker/linkding/issues/1330",
+          "state": "open",
+          "thumbs": 1,
+          "note": "Manual scan plus optional periodic checks with status filter; open, effectively a dupe of #68"
+        }
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "larger Medium batch: user chose defer all",
+        "date": "2026-12-13"
+      }
     },
     {
       "verified": true,
@@ -3382,7 +4179,7 @@
         "load_bearing": false
       },
       "id": "LE-046",
-      "status": "draft",
+      "status": "dismissed",
       "first_seen": 3,
       "last_seen": 3,
       "history": [
@@ -3390,8 +4187,36 @@
           "audit": 3,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker requested: #753"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided never: linkding stays a minimal bookmark manager: no automation, feed-reading or reminder features"
         }
-      ]
+      ],
+      "tracker_refs": [
+        {
+          "number": 753,
+          "relation": "requested",
+          "source": "sissbruecker/linkding",
+          "title": "[Feature request] add an option to remind the user about a link in a specified amount of time.",
+          "url": "https://github.com/sissbruecker/linkding/issues/753",
+          "state": "open",
+          "thumbs": 1,
+          "note": "Resurface a link after 90 days / 6 months; #1111 (email/RSS reminders) closed as its dupe"
+        }
+      ],
+      "dismiss_reason": "linkding stays a minimal bookmark manager: no automation, feed-reading or reminder features",
+      "decision": {
+        "value": "never",
+        "reason": "linkding stays a minimal bookmark manager: no automation, feed-reading or reminder features",
+        "date": "2026-12-13"
+      }
     },
     {
       "verified": true,
@@ -3437,7 +4262,7 @@
         "load_bearing": false
       },
       "id": "LE-047",
-      "status": "draft",
+      "status": "dismissed",
       "first_seen": 3,
       "last_seen": 3,
       "history": [
@@ -3445,8 +4270,19 @@
           "audit": 3,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided never: linkding stays a minimal bookmark manager: no automation, feed-reading or reminder features"
         }
-      ]
+      ],
+      "dismiss_reason": "linkding stays a minimal bookmark manager: no automation, feed-reading or reminder features",
+      "decision": {
+        "value": "never",
+        "reason": "linkding stays a minimal bookmark manager: no automation, feed-reading or reminder features",
+        "date": "2026-12-13"
+      }
     },
     {
       "verified": true,
@@ -3491,7 +4327,7 @@
         "load_bearing": false
       },
       "id": "LE-048",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 3,
       "last_seen": 3,
       "history": [
@@ -3499,8 +4335,51 @@
           "audit": 3,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker requested: #926"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker related: #1207"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: Low batch: user chose defer all"
         }
-      ]
+      ],
+      "tracker_refs": [
+        {
+          "number": 926,
+          "relation": "requested",
+          "source": "sissbruecker/linkding",
+          "title": "[feature request] Bookmark actions add \"open\"",
+          "url": "https://github.com/sissbruecker/linkding/issues/926",
+          "state": "open",
+          "thumbs": 0,
+          "note": "Bulk action to open all bookmarks in the current view; users rely on bookmarklets"
+        },
+        {
+          "number": 1207,
+          "relation": "related",
+          "source": "sissbruecker/linkding",
+          "title": "Feature Request: Session manager  - Save and open all tabs on the brower",
+          "url": "https://github.com/sissbruecker/linkding/issues/1207",
+          "state": "closed",
+          "state_reason": "completed",
+          "thumbs": 1,
+          "note": "Owner on a bundle 'session mode' (open all, sync with tabs): 'goes quite a bit beyond the scope of this project'"
+        }
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "Low batch: user chose defer all",
+        "date": "2026-12-13"
+      }
     },
     {
       "verified": true,
@@ -3555,7 +4434,7 @@
         "load_bearing": false
       },
       "id": "LE-049",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 3,
       "last_seen": 3,
       "history": [
@@ -3563,8 +4442,35 @@
           "audit": 3,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker requested: #917"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: Low batch: user chose defer all"
         }
-      ]
+      ],
+      "tracker_refs": [
+        {
+          "number": 917,
+          "relation": "requested",
+          "source": "sissbruecker/linkding",
+          "title": "Add AI Tagging",
+          "url": "https://github.com/sissbruecker/linkding/issues/917",
+          "state": "open",
+          "thumbs": 9,
+          "note": "Open; owner in #978: 'No plans, but I'm not totally against it as an opt-in feature'; PR #1232 proposed"
+        }
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "Low batch: user chose defer all",
+        "date": "2026-12-13"
+      }
     },
     {
       "verified": true,
@@ -3615,7 +4521,7 @@
         "load_bearing": false
       },
       "id": "LE-050",
-      "status": "draft",
+      "status": "dismissed",
       "first_seen": 3,
       "last_seen": 3,
       "history": [
@@ -3623,8 +4529,37 @@
           "audit": 3,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker declined: #1053"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided never: declined by the owner in #1053: no plans for a full archiving solution"
         }
-      ]
+      ],
+      "tracker_refs": [
+        {
+          "number": 1053,
+          "relation": "declined",
+          "source": "sissbruecker/linkding",
+          "title": "Feature request: ytb-dl to download video and attach",
+          "url": "https://github.com/sissbruecker/linkding/issues/1053",
+          "state": "closed",
+          "state_reason": "completed",
+          "thumbs": 0,
+          "note": "Owner: 'I have no plans to build linkding into a full blown archiving solution. Maybe this is something that archivebox does.'"
+        }
+      ],
+      "dismiss_reason": "declined by the owner in #1053: no plans for a full archiving solution",
+      "decision": {
+        "value": "never",
+        "reason": "declined by the owner in #1053: no plans for a full archiving solution",
+        "date": "2026-12-13"
+      }
     },
     {
       "verified": true,
@@ -3677,7 +4612,7 @@
         "load_bearing": false
       },
       "id": "LE-051",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 3,
       "last_seen": 3,
       "history": [
@@ -3690,8 +4625,18 @@
           "audit": 5,
           "date": "2026-12-12",
           "event": "updated (partial merge)"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: Low batch: user chose defer all"
         }
-      ]
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "Low batch: user chose defer all",
+        "date": "2026-12-13"
+      }
     },
     {
       "key": "platform:surface:background-tasks-disabled-state",
@@ -3780,6 +4725,23 @@
           "audit": 5,
           "date": "2026-12-12",
           "event": "approved (in fix plan)"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker related: #1249"
+        }
+      ],
+      "tracker_refs": [
+        {
+          "number": 1249,
+          "relation": "related",
+          "source": "sissbruecker/linkding",
+          "title": "Background tasks queue but don't execute (Huey not running)",
+          "url": "https://github.com/sissbruecker/linkding/issues/1249",
+          "state": "open",
+          "thumbs": 0,
+          "note": "Tasks queue but never run; owner's first guess is LD_DISABLE_BACKGROUND_TASKS, user couldn't tell"
         }
       ]
     },
@@ -3841,7 +4803,7 @@
         "surface": "relationships"
       },
       "id": "LE-053",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 4,
       "last_seen": 4,
       "history": [
@@ -3849,8 +4811,18 @@
           "audit": 4,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: Low batch: user chose defer all"
         }
-      ]
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "Low batch: user chose defer all",
+        "date": "2026-12-13"
+      }
     },
     {
       "key": "settings-admin:surface:account-identity",
@@ -3905,7 +4877,7 @@
         "surface": "account"
       },
       "id": "LE-054",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 4,
       "last_seen": 4,
       "history": [
@@ -3913,8 +4885,18 @@
           "audit": 4,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: Low batch: user chose defer all"
         }
-      ]
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "Low batch: user chose defer all",
+        "date": "2026-12-13"
+      }
     },
     {
       "key": "platform:surface:upload-size-limit",
@@ -3965,7 +4947,7 @@
         "surface": "system-state"
       },
       "id": "LE-055",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 4,
       "last_seen": 4,
       "history": [
@@ -3973,8 +4955,18 @@
           "audit": 4,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: Low batch: user chose defer all"
         }
-      ]
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "Low batch: user chose defer all",
+        "date": "2026-12-13"
+      }
     },
     {
       "key": "archiving-assets:scale:background-queue-priority",
@@ -4048,7 +5040,7 @@
         "power": "performance"
       },
       "id": "LE-056",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 5,
       "last_seen": 5,
       "history": [
@@ -4061,8 +5053,18 @@
           "audit": 5,
           "date": "2026-12-12",
           "event": "updated (partial merge)"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: larger Medium batch: user chose defer all"
         }
-      ]
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "larger Medium batch: user chose defer all",
+        "date": "2026-12-13"
+      }
     },
     {
       "key": "search-bundles:search:field-scoped-search",
@@ -4131,7 +5133,7 @@
         "power": "search-filtering"
       },
       "id": "LE-057",
-      "status": "draft",
+      "status": "deferred",
       "first_seen": 5,
       "last_seen": 5,
       "history": [
@@ -4139,8 +5141,51 @@
           "audit": 5,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker related: #415"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker related: #178"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: quick-wins batch: user chose defer all"
         }
-      ]
+      ],
+      "tracker_refs": [
+        {
+          "number": 415,
+          "relation": "related",
+          "source": "sissbruecker/linkding",
+          "title": "[Feature Request] group by domain",
+          "url": "https://github.com/sissbruecker/linkding/issues/415",
+          "state": "closed",
+          "state_reason": "completed",
+          "thumbs": 17,
+          "note": "Group/filter by domain (17 +1); owner: use a bundle with the domain as search term, would 'prefer improving the bundles feature'"
+        },
+        {
+          "number": 178,
+          "relation": "related",
+          "source": "sissbruecker/linkding",
+          "title": "Add option to search through both archived and non-archived bookmarks",
+          "url": "https://github.com/sissbruecker/linkding/issues/178",
+          "state": "open",
+          "thumbs": 1,
+          "note": "Search archived and active together; owner: 'Let's see if others are interested'"
+        }
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "quick-wins batch: user chose defer all",
+        "date": "2026-12-13"
+      }
     },
     {
       "key": "tags:presets:auto-tagging-rule-conditions",
@@ -4201,7 +5246,7 @@
         "power": "customization"
       },
       "id": "LE-058",
-      "status": "draft",
+      "status": "dismissed",
       "first_seen": 5,
       "last_seen": 5,
       "history": [
@@ -4209,8 +5254,296 @@
           "audit": 5,
           "date": "2026-12-12",
           "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker requested: #781"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided never: linkding stays a minimal bookmark manager: no automation, feed-reading or reminder features"
         }
-      ]
+      ],
+      "tracker_refs": [
+        {
+          "number": 781,
+          "relation": "requested",
+          "source": "sissbruecker/linkding",
+          "title": "auto tagging",
+          "url": "https://github.com/sissbruecker/linkding/issues/781",
+          "state": "closed",
+          "state_reason": "completed",
+          "thumbs": 0,
+          "note": "Regex/keyword auto-tag rules; owner: 'I have no plans... please open a proper issue that describes what you want' (not a no to the capability)"
+        }
+      ],
+      "dismiss_reason": "linkding stays a minimal bookmark manager: no automation, feed-reading or reminder features",
+      "decision": {
+        "value": "never",
+        "reason": "linkding stays a minimal bookmark manager: no automation, feed-reading or reminder features",
+        "date": "2026-12-13"
+      }
+    },
+    {
+      "key": "search-bundles:serendipity:no-results-state",
+      "title": "Useful empty state for searches with no results",
+      "lens": "serendipity",
+      "severity": "medium",
+      "effort": "low",
+      "tracker": "Bug",
+      "current": "A user with thousands of bookmarks searches for a word that matches nothing and is told \"You have no bookmarks yet\", with links to add, import or set up the extension. The page offers no way forward: not the same search in the archive, not a looser query, not the shared bookmarks. One user reported in #84 that they thought they had lost all their data. The template has a single branch for every empty list: `bookmark_list.is_empty` is true whenever the query's count is zero (`views/contexts.py:222`), and `empty_bookmarks.html` distinguishes only an invalid query from \"no bookmarks yet\".",
+      "expected": "When a search or filter returns nothing, the page says so and names the query, and offers the next places to look: the same query in the archive (or in active bookmarks, from the archive), the same query in shared bookmarks when sharing is on, and removing the last tag or filter. \"You have no bookmarks yet\" appears only when the user really has none. Guests on the public shared page never see links to add or import.",
+      "context": "The list, archive, shared and bundle preview views all render `bookmarks/bookmark_list.html`, which includes `empty_bookmarks.html` whenever the count is zero. `RequestContext` already builds URLs for each view with the current query (`views/contexts.py:55-72`), so links to the archive or shared view with the same `q` reuse existing pieces. #84 (open since 2021) asks for exactly this; the maintainer called it \"makes sense, but low prio\".",
+      "scope": "`bookmarks/templates/bookmarks/empty_bookmarks.html`, `bookmark_list.html`, `bundles/preview.html`; `views/contexts.py` (a flag for whether the user has any bookmarks in this view, and the alternative URLs); the active, archived, shared and guest views. No migration.",
+      "done": [
+        "A search with no matches on /bookmarks shows \"No bookmarks match <query>\", not \"You have no bookmarks yet\"",
+        "The empty search result links to the same query in the archive (and from the archive to active bookmarks), and to shared bookmarks when sharing is enabled; each link keeps the query",
+        "When the query has tags or filters, the empty state offers to remove the last one",
+        "\"You have no bookmarks yet\" with the add, import and extension links shows only when the user has no bookmarks in that view",
+        "A guest on the public shared page with no matches sees no links to add, import or settings",
+        "Tests cover the four cases: no bookmarks, no matches, invalid query, guest"
+      ],
+      "evidence": [
+        {
+          "file": "bookmarks/templates/bookmarks/bookmark_list.html:2",
+          "note": "any empty result includes empty_bookmarks.html"
+        },
+        {
+          "file": "bookmarks/templates/bookmarks/empty_bookmarks.html:9",
+          "note": "\"You have no bookmarks yet\" for every valid query with no results"
+        },
+        {
+          "file": "bookmarks/views/contexts.py:222",
+          "note": "is_empty = paginator.count == 0: no difference between an empty collection and an empty search"
+        },
+        {
+          "file": "bookmarks/views/bookmarks.py:127",
+          "note": "the shared (and guest) view uses the same list context and template"
+        }
+      ],
+      "root_cause": "never-considered",
+      "change_type": [
+        "ui"
+      ],
+      "verified": true,
+      "interpretations": "The maintainer's reading in #84: every user knows whether they have bookmarks, so the message is confusing but harmless. The searches that arrive from the browser extension or OpenSearch, with no page context, are where it reads as data loss.",
+      "workaround": {
+        "tool": "manual-repetition",
+        "description": "Edit the query by hand, then switch to the archive or shared view and type it again.",
+        "load_bearing": false
+      },
+      "confidence": "high",
+      "feature": "search-bundles",
+      "categories": {
+        "serendipity": "transitional"
+      },
+      "id": "LE-059",
+      "status": "deferred",
+      "first_seen": 6,
+      "last_seen": 6,
+      "history": [
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker requested: #84"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: quick-wins batch: user chose defer all"
+        }
+      ],
+      "tracker_refs": [
+        {
+          "number": 84,
+          "relation": "requested",
+          "source": "sissbruecker/linkding",
+          "title": "Search result - change message and add an option to search the archive/unarchived bookmarks",
+          "url": "https://github.com/sissbruecker/linkding/issues/84",
+          "state": "open",
+          "thumbs": 0,
+          "note": "Maintainer: 'Makes sense, but low prio'; a 2025 user thought they had lost all their data"
+        }
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "quick-wins batch: user chose defer all",
+        "date": "2026-12-13"
+      }
+    },
+    {
+      "key": "bookmarks:serendipity:random-order",
+      "title": "Random order and a random-bookmark entry point",
+      "lens": "serendipity",
+      "severity": "low",
+      "effort": "low",
+      "tracker": "Feature",
+      "current": "Every list is ordered by date added, date modified or title (`queries.py:294-307`), newest first by default. In a collection of thousands, a bookmark saved three years ago is only seen again if the user searches for it, and a read-later pile of hundreds is always met in the same order. Users who want to \"shuffle through long reads when I have free time\" (#1061) have no way to.",
+      "expected": "The user can sort any list, search or bundle randomly, with an order that stays the same while they page through it and changes when they ask for a new shuffle. A \"random bookmark\" action opens one bookmark from the current view (for example, a random unread one).",
+      "context": "Sort options live in `BookmarkSearch` (`models.py:225-230`) and the form's `SORT_CHOICES` (`forms.py:249-255`), and are applied in `queries.py:294-307`, so a new option follows the existing pattern. The catch, from the PR attempt discussed in #1061: a plain `ORDER BY RANDOM()` reshuffles on every page. A seeded order that works on SQLite and PostgreSQL (e.g. ordering by an expression of the id and a seed kept in the search params) keeps pagination stable without an extension. #1061 is open with 2 👍 and a stalled PR; one commenter also wants a random link a day through the RSS feed.",
+      "scope": "`bookmarks/models.py` (BookmarkSearch sort constants and a seed param), `forms.py`, `queries.py`, the sort dropdown in `templates/bookmarks/search.html`, a header or bulk-bar \"random\" action; optionally the API's `sort` and the feeds. No migration.",
+      "done": [
+        "The sort dropdown offers \"Random\"; the list, archive, shared view and bundles can use it",
+        "Paging through a random order shows each bookmark once; a \"shuffle again\" control changes the order",
+        "A \"random bookmark\" action opens one bookmark from the current view and filters (e.g. unread only)",
+        "Works on SQLite and PostgreSQL without a database extension",
+        "Random is never the default sort; the user picks it"
+      ],
+      "evidence": [
+        {
+          "file": "bookmarks/queries.py:294",
+          "note": "ordering only by title, date added or date modified"
+        },
+        {
+          "file": "bookmarks/forms.py:249",
+          "note": "SORT_CHOICES: added, modified and title, each ascending or descending"
+        },
+        {
+          "file": "bookmarks/models.py:255",
+          "note": "default sort added_desc: newest first"
+        }
+      ],
+      "root_cause": "never-considered",
+      "change_type": [
+        "computation",
+        "ui"
+      ],
+      "verified": true,
+      "interpretations": "linkding is mainly a retrieval tool, so this matters most to users who use it as a reading pile; for exact retrieval, search stays the main route.",
+      "instances": [
+        "Sort dropdown on bookmark, archive, shared and bundle views",
+        "A random-bookmark action (one bookmark from the current filters)",
+        "Feeds: a random item per day, as asked in #1061"
+      ],
+      "confidence": "high",
+      "feature": "bookmarks",
+      "categories": {
+        "serendipity": "interaction"
+      },
+      "id": "LE-060",
+      "status": "deferred",
+      "first_seen": 6,
+      "last_seen": 6,
+      "history": [
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker requested: #1061"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: Low batch: user chose defer all"
+        }
+      ],
+      "tracker_refs": [
+        {
+          "number": 1061,
+          "relation": "requested",
+          "source": "sissbruecker/linkding",
+          "title": "Feature request - Sort by random",
+          "url": "https://github.com/sissbruecker/linkding/issues/1061",
+          "state": "open",
+          "thumbs": 2,
+          "note": "Stalled PR; the pagination-stable order is the hard part"
+        }
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "Low batch: user chose defer all",
+        "date": "2026-12-13"
+      }
+    },
+    {
+      "key": "bookmarks:serendipity:related-bookmarks",
+      "title": "Related bookmarks in the details panel",
+      "lens": "serendipity",
+      "severity": "low",
+      "effort": "low",
+      "tracker": "Feature",
+      "current": "The details panel shows a bookmark's URL, files, tags, date, description and notes, and each tag links to a search. It never shows what else the user saved from the same site, or the bookmarks that share most of its tags. A user looking at one article about a topic doesn't see the three others they saved on it last year unless they think to search. #982 asks for the same-site count for de-duplication too.",
+      "expected": "The details panel shows a short, labelled list of the user's own related bookmarks: a few from the same site (with a link to all of them), and a few that share the most tags with this one. The list can be turned off in settings.",
+      "context": "`BookmarkDetailsContext` (`views/contexts.py`) already loads the bookmark's tags and assets for the panel; a related query is one more queryset on the user's own bookmarks: same host, or annotated with the count of shared tags. Matching by site needs the host from the URL; a domain field or a URL-field search (LE-057) would make the \"see all\" link exact. Only the user's own bookmarks are used, so no other user's data is shown.",
+      "scope": "`bookmarks/views/contexts.py` (BookmarkDetailsContext), `templates/bookmarks/details/form.html`, a profile setting to hide it; possibly a host column or index for the same-site query on large collections. Shared and guest views: off, or limited to that owner's shared bookmarks.",
+      "done": [
+        "The details panel lists up to 5 of the user's bookmarks from the same site, with a link to a search for all of them",
+        "It lists up to 5 bookmarks that share the most tags with this one, excluding the bookmark itself",
+        "The section is labelled as suggestions and can be turned off in settings",
+        "It only ever shows the viewing user's own bookmarks (or, on the shared page, that owner's shared ones)",
+        "The panel stays fast on a collection of 50,000 bookmarks (query test or index)"
+      ],
+      "evidence": [
+        {
+          "file": "bookmarks/templates/bookmarks/details/form.html:94",
+          "note": "tags section links each tag to a search; nothing else connects the bookmark to the collection"
+        },
+        {
+          "file": "bookmarks/views/contexts.py:567",
+          "note": "the details context loads assets and tags only"
+        }
+      ],
+      "root_cause": "never-considered",
+      "change_type": [
+        "computation",
+        "ui"
+      ],
+      "verified": true,
+      "interpretations": "The panel may be kept minimal on purpose; a setting, off by default, would respect that.",
+      "confidence": "medium",
+      "feature": "bookmarks",
+      "categories": {
+        "serendipity": "content-serendipity"
+      },
+      "id": "LE-061",
+      "status": "deferred",
+      "first_seen": 6,
+      "last_seen": 6,
+      "history": [
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "found"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "tracker related: #982"
+        },
+        {
+          "audit": 6,
+          "date": "2026-12-13",
+          "event": "decided later: Low batch: user chose defer all"
+        }
+      ],
+      "tracker_refs": [
+        {
+          "number": 982,
+          "relation": "related",
+          "source": "sissbruecker/linkding",
+          "title": "Feature request: check how many bookmarks on same domain",
+          "url": "https://github.com/sissbruecker/linkding/issues/982",
+          "state": "open",
+          "thumbs": 0,
+          "note": "Asks for the same-site count, for de-duplication"
+        }
+      ],
+      "decision": {
+        "value": "later",
+        "reason": "Low batch: user chose defer all",
+        "date": "2026-12-13"
+      }
     }
   ],
   "plan": {

@@ -29,7 +29,7 @@ Which parts of the system are affected: files, modules, user flows, roles, platf
 - [ ] Clear, testable acceptance criteria, one per line
 ```
 
-`findings.py` renders this from the finding, so you never write the file yourself.
+`findings.py` renders this from the finding, so you never write the file yourself. It adds a "Decision" line (`decide`), an "In the issue tracker" list in Context (`tracker link`) and a "## Product decisions" section before "What Done Looks Like" (`question`, `answer`) when the finding has them. Those fields (`decision`, `tracker_refs`, `questions`) are set only through those commands, never in an agent's findings file.
 
 ## 2. The finding schema (what agents return and `findings.py merge` takes)
 

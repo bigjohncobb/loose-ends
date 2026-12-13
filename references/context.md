@@ -12,7 +12,7 @@ Before asking anything, read:
 Draft every section from that. Mark what you inferred `(inferred)` so the user can correct it quickly.
 
 ## 2. Ask one compact round
-Ask only what you can't infer, at most 8 questions, multiple-choice where it helps. These matter most, in order:
+Ask only what you can't infer, at most 9 questions, multiple-choice where it helps. These matter most, in order:
 1. **Who uses it, and at what volume?** Roles, and roughly how many records a typical user handles per day or week. Volume drives the bulk, presets and recurring lenses.
 2. **Platforms in scope:** desktop web, mobile web, native apps, API consumers. Out-of-scope platforms become non-goals.
 3. **Non-goals:** things the product deliberately doesn't do, such as single-user only, no public API, no self-serve billing, or admin-gated by policy (e.g. a compliance rule that only admins delete records).
@@ -20,7 +20,8 @@ Ask only what you can't infer, at most 8 questions, multiple-choice where it hel
 5. **Who are the admins, and is admin dependency a deliberate control or an accident?**
 6. **Known gaps already on the roadmap**, so they're recorded as known rather than "discovered".
 7. **Power users:** who the heaviest users are, what they do all day, and roughly at what volume. This drives `power` and the keyboard, search, customization and scale lenses.
-8. **Severity overrides:** anything the user considers more severe than the defaults (e.g. "any missing export is High; our customers are audited").
+8. **The issue tracker:** where users file requests (a GitHub repository, or Jira, Linear… with an export), so audits can link findings to them. Infer it from the git remote; ask only if there's none or it's ambiguous.
+9. **Severity overrides:** anything the user considers more severe than the defaults (e.g. "any missing export is High; our customers are audited").
 
 ## 3. Write `loose-ends/CONTEXT.md`
 
@@ -41,6 +42,8 @@ Ask only what you can't infer, at most 8 questions, multiple-choice where it hel
 - <e.g. "Deleting a closed invoice is admin-only for audit reasons">
 ## Accepted conventions
 - <e.g. "Exports go through the reporting module, not per page">
+## Issue tracker
+- <e.g. "GitHub: owner/repo" or "Jira project APP; export to loose-ends/jira.json"> · or "none"
 ## Known gaps (already planned)
 - <gap> · <ticket or quarter, if known>
 ## Power users
@@ -58,5 +61,6 @@ Leave unknowns as `TBD` rather than guessing. Non-goals are written in the user'
 
 ## 4. Keep it current
 - When the user dismisses a finding because of a product decision, offer to add a non-goal line.
+- `decide` adds the answers to its class questions here: non-goals, accepted conventions, severity overrides and lens emphasis, in the user's words.
 - When an audit relied on an inferred assumption that turned out wrong, fix the line.
 - Known gaps the audit rediscovers are still recorded, as Low with the note "known, planned", unless the user would rather skip them. Ask once and record the answer under Known gaps.

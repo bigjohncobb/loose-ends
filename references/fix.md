@@ -7,6 +7,7 @@
 - The git working tree must be clean, or the user OKs mixing changes. Work on a new branch `loose-ends/LE-NNN-slug` when the project uses git, unless the user says otherwise. Don't commit or push unless the user asks.
 
 ## 2. Plan
+0. **Product decisions:** if the issue's "Product decisions" section has open questions, ask them now, with a recommended answer for each, and record the answers (`findings.py answer ID N "…"`). Build to the answers. If the user can't answer one yet, stop before building the part that depends on it.
 1. Re-read the cited evidence. The code may have moved since the audit. If the gap is already closed, `findings.py resolve <id> --note "…"` and stop.
 2. Find the codebase's own pattern for this capability (the issue's Context often names one: "tickets already have bulk actions"). Copy that pattern rather than inventing a new one.
 3. Map each "What Done Looks Like" criterion to the change and the test that will prove it.

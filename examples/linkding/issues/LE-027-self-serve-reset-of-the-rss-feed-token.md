@@ -3,7 +3,7 @@
 Title: Self-serve reset of the RSS feed token
 Priority: high
 Tracker: Feature
-Severity: High · Effort: low · Lens: self-serve · Feature: Sharing and feeds · Status: done · Risk: Security
+Severity: High · Effort: S · Lens: self-serve · Feature: Sharing and feeds · Status: done · Risk: Security
 Root cause: admin-only · Change: ui · UI surface: User account and profile data
 
 ## Current behavior

@@ -15,7 +15,8 @@
 4. **Blocker is rare.** A completeness audit of a healthy product usually has 0–2. If you have more than ~10% Blockers, you're inflating.
 5. **Apply CONTEXT.md's severity overrides and accepted conventions** last. They win over these rules and over a lens file's severity hints ("a gap the admin panel covers is Low at most").
 6. **Rate for the deployment CONTEXT.md describes as typical,** not the worst case. When the gap is much worse in a less common setup (a multi-user instance of a mostly single-user product, a phone when most use is on desktop), rate the typical case and give the worse reading in `interpretations`, unless it is data loss or a security exposure: those are rated where they happen.
-7. **Mark data loss and security with `risk`** (`references/issue-format.md` §2), whatever the severity. `plan` puts those findings first. "Silently" matters for the Blocker examples: a warning shown before an overwrite, or a confirmation that names what will be lost, usually makes it High.
+7. **Tracker demand is evidence** (`references/tracker.md`). A request with many 👍, duplicates closed into it or a long history supports the higher of two plausible severities. It never lifts a finding above what the workflow impact supports. A maintainer's decline doesn't lower severity: it goes to `decide`, where the user confirms it.
+8. **Mark data loss and security with `risk`** (`references/issue-format.md` §2), whatever the severity. `plan` puts those findings first. "Silently" matters for the Blocker examples: a warning shown before an overwrite, or a confirmation that names what will be lost, usually makes it High.
 
 ### Tracker
 - **Feature:** a capability that's missing. Most findings are this.

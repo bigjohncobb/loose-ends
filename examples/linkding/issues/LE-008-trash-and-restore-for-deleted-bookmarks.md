@@ -3,7 +3,7 @@
 Title: Trash and restore for deleted bookmarks
 Priority: high
 Tracker: Feature
-Severity: High · Effort: medium · Lens: undo · Feature: Bookmarks · Status: approved · Risk: Data loss
+Severity: High · Effort: M · Lens: undo · Feature: Bookmarks · Status: approved · Risk: Data loss
 Root cause: never-considered · Change: ui, architecture · Power user: Bulk operations and scale
 
 ## Current behavior

@@ -23,6 +23,9 @@ Evidence:
 
 Workaround today: Custom scripts and scheduled jobs: Scripts loop over the list endpoint and send one PATCH, archive or DELETE per bookmark.
 
+In the issue tracker:
+- Requested: [#598](https://github.com/sissbruecker/linkding/issues/598) [Feature request] Bulk Archive API (open, 1 +1). Bulk archive by an array of IDs via the API
+
 ## Scope
 bookmarks/api/routes.py, docs api.md; API integrators.
 

@@ -10,11 +10,11 @@ Some examples of what it finds:
 - The backend tracks login failures, but no screen shows them.
 - Users export to a spreadsheet every Friday because the app has no filter for the thing they need.
 
-Each finding cites the code that shows the gap and is written as an issue an engineer can pick up, rated by severity and effort. Findings are stored with stable IDs, so a re-audit shows what's new, what's fixed and what came back.
+Each finding cites the code that shows the gap and is written as an issue an engineer can pick up, rated by severity and effort. It's checked against the project's issue tracker, so you see which gaps users already asked for and which the maintainer has already declined. Then a short interview helps you decide what to build. Findings are stored with stable IDs, so a re-audit shows what's new, what's fixed and what came back.
 
 ## Example
 
-[`examples/linkding/`](examples/linkding) is the full output of one run on [linkding](https://github.com/sissbruecker/linkding), an open-source bookmark manager: [the report](examples/linkding/REPORT.md) with 58 findings, [the fix plan](examples/linkding/PLAN.md), the issue files, and [the first fix](examples/linkding/LE-027-fix.diff) made with `next`. It used every command except `serendipity`. Two of its findings:
+[`examples/linkding/`](examples/linkding) is the full output of one run on [linkding](https://github.com/sissbruecker/linkding), an open-source bookmark manager: [the report](examples/linkding/REPORT.md) with 61 findings, [the fix plan](examples/linkding/PLAN.md), the issue files, and [the first fix](examples/linkding/LE-027-fix.diff) made with `next`. It used every command, and ends with a `decide` interview against linkding's 838 GitHub issues. Two of its findings:
 
 - Deleting bookmarks is permanent, even a bulk delete across every result of a search (LE-008, High).
 - Feeds filtered by bundle return 404 in feed readers, which the existing tests miss because they log in first (LE-028, a bug).
@@ -53,7 +53,13 @@ In the project you want to audit:
 /loose-ends audit     # map the features, audit every area, write the report
 ```
 
-Read `loose-ends/REPORT.md`, then approve the findings you want as issues:
+Then decide what to build. `decide` asks a few product questions, each with a recommendation and its evidence. One answer can settle a whole group of findings ("Is the API meant for sync clients?"), so 50 findings take about a dozen questions. Each finding ends up as build, later or never:
+
+```
+/loose-ends decide
+```
+
+Or read `loose-ends/REPORT.md` and approve the findings you want as issues directly:
 
 ```
 /loose-ends approve drafts:high
@@ -85,11 +91,13 @@ Plain requests work too: "what's missing from invoices?", "can users do things i
 | `collab` | Places users leave the product to involve someone else |
 | `workarounds` | Spreadsheets, scripts and other tools users reach for instead, each filed as a gap |
 | `serendipity` | Opt-in. Where the product could help users find something they weren't looking for |
+| `tracker` | Reads the project's issue tracker and links findings to the issues that request, decline or already did them (an `audit` does this too) |
+| `decide` | The build-decision interview: settles the drafts as build, later or never in a few questions, and records the product choices each fix depends on |
 | `approve` | Turns draft findings into issue files in `loose-ends/issues/` |
 | `dismiss` | Marks a finding won't-fix, with a reason. Later audits don't raise it again |
 | `github` | Files approved issues on GitHub with `gh`, after showing what will be filed and where, and closes them when the fix is done |
 | `fix` | Implements one approved issue against its acceptance criteria |
-| `plan` | Suggests a fix order by priority; accepting it approves the drafts in it |
+| `plan` | Suggests a fix order by priority (after `decide`, only what you chose to build); accepting it approves the drafts in it |
 | `next` | Fixes the next item of the plan and asks before continuing |
 | `pin` | Creates a shortcut, e.g. `/bulk` for `/loose-ends bulk` |
 
@@ -106,6 +114,7 @@ loose-ends/
   findings.json     every finding, with its ID, status and history
   REPORT.md       findings by severity, quick wins, changes since the last audit
   PLAN.md         the accepted fix plan and its progress
+  tracker.json    a copy of the project's issues, for matching
   issues/         one Markdown issue per approved finding
 ```
 
@@ -118,7 +127,7 @@ loose-ends/
 3. Every finding needs evidence: a `file:line` reference or a UI observation. When it claims something is missing, it says what it searched for.
 4. It drops non-goals, dismissed findings and duplicates (`findings.py dupes` lists findings from different areas that look alike). One root cause with many symptoms becomes one finding with a list of instances.
 5. It rates each finding by severity (Blocker, High, Medium, Low) and effort (low, medium, high, xhigh: from a few hours to a project that needs its own design). Most gaps are Medium or Low; Blocker is reserved for data loss, security, or a core job that can't be done at all.
-6. It merges the findings into `findings.json` and stops. Nothing becomes an issue until you approve it.
+6. It merges the findings into `findings.json`, then links them to the project's issue tracker: a request with 40 👍 is demand, a maintainer's "no plans to" is a decision already made. Then it stops. Nothing becomes an issue until you decide or approve it.
 
 Audits are read-only. Only `fix` changes application code, and it shows a plan first when the change is large.
 

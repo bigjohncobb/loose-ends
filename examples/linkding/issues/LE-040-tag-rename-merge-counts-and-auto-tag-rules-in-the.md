@@ -25,6 +25,10 @@ Evidence:
 
 Workaround today: Custom scripts and scheduled jobs: Likely: scripts page through /api/bookmarks/?q=%23old, PATCH tag_names on each bookmark, then DELETE the old tag; or the user does it in the UI instead.
 
+In the issue tracker:
+- Requested: [#1298](https://github.com/sissbruecker/linkding/issues/1298) [FEATURE REQUEST] Add tag update/delete support to REST API (open, 6 +1). PUT/PATCH/DELETE /api/tags/{id}/; renaming is impossible via the API
+- Requested: [#1477](https://github.com/sissbruecker/linkding/issues/1477) Feature Request: Include bookmark count in `/api/tags/` endpoint (open, 1 +1). bookmark_count on /api/tags/
+
 Instances (same root cause):
 - Tag rename
 - Tag merge

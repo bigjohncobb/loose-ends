@@ -24,6 +24,9 @@ Evidence:
 
 Workaround today: Custom scripts and scheduled jobs: Open bookmark details one by one, or script the API (list bookmarks, then GET /api/bookmarks/<id>/assets/ per bookmark) to find missing or failed snapshots (likely). Users on client-side SingleFile archiving then visit each such page and click the SingleFile icon, as docs/archiving.md tells them to.
 
+In the issue tracker:
+- Requested: [#797](https://github.com/sissbruecker/linkding/issues/797) [feature request] Indicator it the bookmark list that a page has an HTML Snapshot (open, 4 +1). Asks to see which bookmarks have an HTML snapshot; user tags 'page_captured' by hand as a workaround
+
 Other readings: Overlaps the search-bundles area, which owns the search syntax; filed here because the data and the need are snapshot-specific. A reading where 'Create missing HTML snapshots' is considered enough: it retries everything blindly but still never tells the user which pages could not be archived.
 
 ## Scope

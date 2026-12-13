@@ -3,7 +3,7 @@
 Title: Preview and undo for bookmark imports
 Priority: high
 Tracker: Feature
-Severity: High · Effort: medium · Lens: undo · Feature: Import, export and API · Status: approved · Risk: Data loss
+Severity: High · Effort: M · Lens: undo · Feature: Import, export and API · Status: approved · Risk: Data loss
 Root cause: never-considered · Change: ui, computation · Power user: Import, export and data portability
 
 ## Current behavior

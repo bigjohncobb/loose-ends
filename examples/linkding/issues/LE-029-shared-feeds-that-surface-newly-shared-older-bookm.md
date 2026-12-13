@@ -3,7 +3,7 @@
 Title: Shared feeds that surface newly shared older bookmarks
 Priority: normal
 Tracker: Feature
-Severity: Medium · Effort: low · Lens: notifications · Feature: Sharing and feeds · Status: approved
+Severity: Medium · Effort: S · Lens: notifications · Feature: Sharing and feeds · Status: approved
 Root cause: never-considered · Change: api · Collaboration: Activity and catch-up visibility · Power user: Notification and alert control
 
 ## Current behavior

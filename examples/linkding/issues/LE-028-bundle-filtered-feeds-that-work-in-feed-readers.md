@@ -23,6 +23,9 @@ Evidence:
 
 Workaround today: Re-entering or rebuilding from scratch: Rebuild the bundle's tag and search filters by hand as a `q` search query in the feed URL, and keep it in sync when the bundle changes (likely).
 
+In the issue tracker:
+- Partly done: [#1151](https://github.com/sissbruecker/linkding/issues/1151) [Feature request] rss feed for bundles or tags (closed, completed). Owner: feeds accept the search q parameter, but 'Filtering by bundles doesn't work yet'
+
 Other readings: If the intent was only for logged-in browser use, it still contradicts the purpose of a key-authenticated feed. Not run against a live instance; conclusion is from code and tests.
 
 ## Scope

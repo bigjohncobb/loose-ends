@@ -21,9 +21,25 @@ Usage:
   findings.py done IDS [--note "..."]       fixed by `fix`; issue file updated
   findings.py resolve IDS [--note "..."]    no longer present (fixed elsewhere)
   findings.py reopen IDS                    back to draft
+  findings.py decide --queue [--feature F] [--include-deferred]
+                                          the build-decision interview: what needs a question, what doesn't
+  findings.py decide IDS build|later|never [--reason "..."]
+                                          record the user's decision: approve, defer, or dismiss
+  findings.py question ID "..." [--answer "..."]   add a product question the fix depends on
+  findings.py answer ID N "..."             answer question N
+  findings.py tracker fetch [--repo OWNER/NAME | --from FILE]
+                                          read the project's issue tracker into loose-ends/tracker.json
+  findings.py tracker match [IDS] [--threshold X] [--top N]
+                                          tracker issues that look like each finding (a reading list)
+  findings.py tracker search [PATTERN] [--open] [--limit N]
+                                          grep the issues, most-wanted first; no pattern: top open requests
+  findings.py tracker show NUMBER          an issue and its comments, with each author's role (OWNER, MEMBER…)
+  findings.py tracker link ID NUMBER --as requested|related|partly-done|done|declined [--note "..."]
+  findings.py tracker unlink ID NUMBER
+  findings.py tracker                       what was fetched, and the links by relation
   findings.py edit ID FIELD VALUE           change severity|effort|tracker|verified|risk or a text field
                                           (title|current|expected|context|scope|interpretations)
-  findings.py plan [--suggest|--set IDS [--approve]|--next|--clear]
+  findings.py plan [--suggest [--approved-only]|--set IDS [--approve]|--next|--clear]
                                           suggest a fix order in waves, accept it (PLAN.md), get the next item
   findings.py github IDS|approved [--repo OWNER/NAME] [--label L]... [--tracker-labels] [--dry-run]
                                           file approved issues on GitHub with `gh` and record the links
@@ -125,6 +141,13 @@ CATEGORY_NAMES = {
     "search-filtering": "Advanced search and filtering", "collaboration": "Collaboration at power user scale",
     "performance": "Performance at power user volume"}
 OPEN = ("draft", "approved")
+# open findings plus `deferred` (decided "later"): still real gaps, still re-checked by audits
+LIVE = OPEN + ("deferred",)
+STATUSES = ("draft", "approved", "deferred", "done", "resolved", "dismissed")
+DECISIONS = {"build": "approved", "later": "deferred", "never": "dismissed"}
+# how a tracker issue relates to a finding (`tracker link --as`)
+RELATIONS = {"requested": "Requested", "partly-done": "Partly done", "done": "Done",
+             "declined": "Declined", "related": "Related"}
 # free-text fields `edit` may change (lists such as `done` go through `merge --partial`)
 EDIT_TEXT = ["title", "current", "expected", "context", "scope", "interpretations"]
 CLOSED = ("done", "resolved", "dismissed")
@@ -147,6 +170,7 @@ def paths(project):
         "context": os.path.join(base, "CONTEXT.md"),
         "inventory": os.path.join(base, "inventory.md"),
         "plan": os.path.join(base, "PLAN.md"),
+        "tracker": os.path.join(base, "tracker.json"),
     }
 
 
@@ -385,7 +409,7 @@ def cmd_status(args):
               + (f" at {a['commit']}" if a.get("commit") else ""))
     else:
         print("last audit: none")
-    counts = {s: 0 for s in ("draft", "approved", "done", "resolved", "dismissed")}
+    counts = {s: 0 for s in STATUSES}
     sev = {s: 0 for s in SEVERITIES}
     for f in led["findings"]:
         counts[f["status"]] += 1
@@ -395,6 +419,15 @@ def cmd_status(args):
     print("by status: " + ", ".join(f"{k} {v}" for k, v in counts.items()))
     qw = quick_wins(led)
     print(f"quick wins: {len(qw)}" + (f" ({', '.join(f['id'] for f in qw[:8])})" if qw else ""))
+    undecided = [f for f in led["findings"] if f["status"] == "draft" and not f.get("decision")]
+    print(f"undecided drafts: {len(undecided)}" + (" (run `decide`)" if undecided else ""))
+    t = load_tracker(args.dir)
+    if t:
+        linked = sum(bool(f.get("tracker_refs")) for f in led["findings"])
+        print(f"tracker: {t.get('source')} fetched {t.get('fetched')}, {len(t['issues'])} issues; "
+              f"{linked} finding(s) linked")
+    else:
+        print("tracker: not read (run `tracker fetch`)")
 
 
 def cmd_keys(args):
@@ -500,7 +533,9 @@ def cmd_merge(args):
             diff["suppressed"].append(old)
             continue
         if old["status"] in ("done", "resolved"):
-            keep = {k: old[k] for k in ("id", "first_seen", "history")}
+            # a regression keeps its record: the tracker links, the product answers and the GitHub issue
+            keep = {k: old[k] for k in ("id", "first_seen", "history", "tracker_refs", "questions", "github")
+                    if k in old}
             cats = dict(old.get("categories") or {}, **(f.get("categories") or {}))
             old.clear()
             old.update(f)
@@ -529,10 +564,10 @@ def cmd_merge(args):
                 merged += [x for x in f.get(k) or [] if json.dumps(x, sort_keys=True) not in have]
                 if merged:
                     old[k] = merged
-            if f.get("workaround") and old["status"] == "draft":
+            if f.get("workaround") and old["status"] in ("draft", "deferred"):
                 old["workaround"] = f["workaround"]
-        elif old["status"] == "draft":
-            # drafts take the fresher wording; approved issues keep their filed text
+        elif old["status"] in ("draft", "deferred"):
+            # drafts (and deferred ones) take the fresher wording; approved issues keep their filed text
             for k in REQUIRED + ["feature", "evidence", "confirmed_in_ui", "confidence", "verified", "instances",
                                  "workaround", "interpretations"]:
                 if k in f and k != "key":
@@ -549,7 +584,7 @@ def cmd_merge(args):
         for f in led["findings"]:
             if filtered:
                 break
-            if f["status"] in OPEN and f["key"] not in seen and in_scope(f, scope):
+            if f["status"] in LIVE and f["key"] not in seen and in_scope(f, scope):
                 f["not_refound_in"] = n
                 diff["not_refound"].append(f)
         led["audits"][-1]["summary"] = {k: len(v) for k, v in diff.items()}
@@ -590,19 +625,22 @@ def cmd_merge(args):
 
 # which statuses each command may move a finding from
 ALLOWED_FROM = {
-    "approved": ("draft",),
+    "approved": ("draft", "deferred"),
+    "deferred": ("draft", "approved"),
     "done": ("approved",),
-    "resolved": ("draft", "approved"),
-    "dismissed": ("draft", "approved"),
-    "draft": ("approved", "done", "resolved", "dismissed"),  # reopen
+    "resolved": ("draft", "approved", "deferred"),
+    "dismissed": ("draft", "approved", "deferred"),
+    "draft": ("approved", "deferred", "done", "resolved", "dismissed"),  # reopen
 }
 
 
-def set_status(args, ids, status, event, note=None):
+def set_status(args, ids, status, event, note=None, decision=None):
     led = load(args.dir)
     idx = by_id(led)
     n = len(led["audits"])
-    bad = [i for i in ids if idx[i]["status"] not in ALLOWED_FROM[status]]
+    # a decision may confirm the status a finding already has (build on an approved one)
+    bad = [i for i in ids if idx[i]["status"] not in ALLOWED_FROM[status]
+           and not (decision and idx[i]["status"] == status)]
     if bad:
         die(f"cannot move to {status} from " + ", ".join(f"{i} ({idx[i]['status']})" for i in bad)
             + f"; allowed from: {', '.join(ALLOWED_FROM[status])}. Nothing changed.", 1)
@@ -615,6 +653,10 @@ def set_status(args, ids, status, event, note=None):
         f.pop("not_refound_in", None)
         if status == "dismissed":
             f["dismiss_reason"] = note
+        if decision:
+            f["decision"] = {"value": decision, "reason": note or "", "date": today()}
+        elif status == "draft":
+            f.pop("decision", None)  # reopened: undecided again
         f["history"].append({"audit": n, "date": today(), "event": event + (f": {note}" if note else "")})
         if status in ("approved", "done") or os.path.exists(issue_path(args.dir, f)):
             write_issue(args.dir, f)
@@ -691,6 +733,419 @@ def cmd_edit(args):
     print(f"{fid} {field}: {short(old)} -> {short(value)}")
 
 
+# ---------------------------------------------------------------- decide
+
+def ask_flags(f):
+    """Why a finding needs its own question in the decision interview, rather than a batch answer.
+    `interpretations` alone isn't a reason: audits give most findings one (see `notes`)."""
+    out = []
+    if f.get("risk"):
+        out.append(f["risk"])
+    if f.get("root_cause") == "intentional-scope":
+        out.append("maybe intentional")
+    if f.get("verified") is False:
+        out.append("unverified")
+    if f["effort"] == "xhigh":
+        out.append("effort xhigh")
+    if (f.get("workaround") or {}).get("load_bearing"):
+        out.append("load-bearing workaround")
+    for r in f.get("tracker_refs") or []:
+        if r["relation"] in ("declined", "done", "partly-done"):
+            out.append(f"{r['relation']} in {ref_label(r)}")
+    if any(not q.get("a") for q in f.get("questions") or []):
+        out.append("open product questions")
+    return out
+
+
+def needs_question(f):
+    """Low findings are batched unless they risk data or the tracker disagrees with them."""
+    flags = ask_flags(f)
+    if f["severity"] == "low":
+        return bool(f.get("risk") or any(r["relation"] in ("done", "partly-done")
+                                         for r in f.get("tracker_refs") or []))
+    return bool(flags)
+
+
+def notes(f):
+    return ask_flags(f) + (["several readings"] if f.get("interpretations") else []) + ([demand(f)] if demand(f) else [])
+
+
+def demand(f):
+    """The tracker demand for a finding, for the queue: `requested #68 (40 +1)`."""
+    reqs = [r for r in f.get("tracker_refs") or [] if r["relation"] == "requested"]
+    if not reqs:
+        return ""
+    thumbs = sum(r.get("thumbs") or 0 for r in reqs)
+    return "requested " + ", ".join(ref_label(r) for r in reqs) + (f" ({thumbs} +1)" if thumbs else "")
+
+
+def decide_queue(led, feature=None, include_deferred=False):
+    want = ("draft", "deferred") if include_deferred else ("draft",)
+    rows = [f for f in led["findings"] if f["status"] in want and not (f["status"] == "draft" and f.get("decision"))]
+    if feature:
+        fl = feature.lower()
+        rows = [f for f in rows if fl in (f["feature"].lower(), f["key"].split(":")[0])]
+    rows.sort(key=sort_key)
+    pre = [f for f in rows if any(r["relation"] in ("declined", "done") for r in f.get("tracker_refs") or [])]
+    ask = [f for f in rows if f not in pre and needs_question(f)]
+    clear = [f for f in rows if f not in pre and f not in ask]
+    # classes: one answer may settle several findings
+    classes = []
+    for label, test in (
+            [(f"lens {l}", (lambda l: lambda f: f["lens"] == l)(l)) for l in LENSES]
+            + [(f"root cause {c}", (lambda c: lambda f: f.get("root_cause") == c)(c))
+               for c in ("intentional-scope", "admin-only")]
+            + [(f"change {c}", (lambda c: lambda f: c in (f.get("change_type") or []))(c))
+               for c in ("architecture", "permissions")]
+            + [(f"area {area_label({'feature': a})}", (lambda a: lambda f: f["feature"] == a)(a))
+               for a in sorted({f["feature"] for f in rows})]):
+        hit = [f for f in rows if f not in pre and test(f)]
+        if len(hit) >= (2 if label.startswith(("root cause", "change")) else 4 if label.startswith("area") else 3):
+            classes.append((label, hit))
+    classes.sort(key=lambda c: -len(c[1]))
+    return rows, pre, classes, ask, clear
+
+
+def cmd_decide(args):
+    led = load(args.dir)
+    if args.queue or not args.ids:
+        rows, pre, classes, ask, clear = decide_queue(led, args.feature, args.include_deferred)
+        if not rows:
+            print("nothing to decide: no undecided drafts" + ("" if args.include_deferred else
+                  " (add --include-deferred to revisit deferred findings)"))
+            return
+        line = lambda f, extra="": (f"  {f['id']}  {f['status']:<8} {f['severity']:<7} {f['effort']:<6}  "
+                                    f"{f['title']}" + (f"  [{extra}]" if extra else ""))
+        print(f"TO DECIDE: {len(rows)} ({len(pre)} pre-answered by the tracker, {len(ask)} need a question, "
+              f"{len(clear)} clear-cut)")
+        if pre:
+            print("\nPRE-ANSWERED BY THE TRACKER (confirm as one batch):")
+            for f in pre:
+                refs = [r for r in f["tracker_refs"] if r["relation"] in ("declined", "done")]
+                print(line(f, "; ".join(f"{r['relation']} in {ref_label(r)}" + (f": {r['note']}" if r.get("note") else "")
+                                        for r in refs)))
+        if classes:
+            print("\nCLASSES (one product answer may settle several; ask the biggest first):")
+            for label, hit in classes[:8]:
+                print(f"  {label}: {len(hit)}  {', '.join(f['id'] for f in hit)}")
+        if ask:
+            print("\nNEED A QUESTION EACH:")
+            for f in ask:
+                print(line(f, "; ".join(notes(f))))
+        if clear:
+            print("\nCLEAR-CUT (batch them by wave):")
+            for key, name, _ in WAVES:
+                hit = [f for f in clear if wave_of(f) == key]
+                if hit:
+                    print(f"  {name}: {len(hit)}")
+                    for f in hit:
+                        print(line(f, "; ".join(notes(f))))
+        return
+    if len(args.ids) < 2:
+        die("usage: decide IDS build|later|never [--reason \"...\"]", 1)
+    *spec, value = args.ids
+    value = value.lower()
+    if value not in DECISIONS:
+        die(f"decision must be one of {list(DECISIONS)}", 1)
+    if value in ("later", "never") and not (args.reason or "").strip():
+        die(f"`{value}` needs --reason, in the user's words", 1)
+    ids = resolve_ids(led, spec)
+    set_status(args, ids, DECISIONS[value], f"decided {value}", args.reason, decision=value)
+
+
+def cmd_question(args):
+    led = load(args.dir)
+    fid = resolve_ids(led, [args.id])[0]
+    f = by_id(led)[fid]
+    if not args.text.strip():
+        die("the question is empty", 2)
+    q = {"q": args.text.strip()}
+    if args.answer:
+        q["a"] = args.answer.strip()
+    old_path = issue_path(args.dir, f)
+    f.setdefault("questions", []).append(q)
+    f["history"].append({"audit": len(led["audits"]), "date": today(),
+                         "event": f"question {len(f['questions'])}" + (" answered" if q.get("a") else " (open)")})
+    refresh_issue(args.dir, f, old_path)
+    save(args.dir, led)
+    render_report(args.dir, led)
+    print(f"{fid} question {len(f['questions'])}: {q['q']}" + (f" -> {q['a']}" if q.get("a") else " (open)"))
+
+
+def cmd_answer(args):
+    led = load(args.dir)
+    fid = resolve_ids(led, [args.id])[0]
+    f = by_id(led)[fid]
+    qs = f.get("questions") or []
+    if not 1 <= args.n <= len(qs):
+        die(f"{fid} has {len(qs)} question(s); `findings.py show {fid}` lists them", 1)
+    if not args.text.strip():
+        die("the answer is empty", 2)
+    old_path = issue_path(args.dir, f)
+    qs[args.n - 1]["a"] = args.text.strip()
+    f["history"].append({"audit": len(led["audits"]), "date": today(), "event": f"question {args.n} answered"})
+    refresh_issue(args.dir, f, old_path)
+    save(args.dir, led)
+    render_report(args.dir, led)
+    print(f"{fid} question {args.n}: {qs[args.n - 1]['q']} -> {qs[args.n - 1]['a']}")
+
+
+# ---------------------------------------------------------------- tracker
+
+def load_tracker(project):
+    p = paths(project)["tracker"]
+    if not os.path.exists(p):
+        return None
+    with open(p, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def ref_label(r):
+    n = r["number"]
+    return f"#{n}" if isinstance(n, int) else str(n)
+
+
+def norm_number(v):
+    v = str(v).strip().lstrip("#")
+    return int(v) if v.isdigit() else v
+
+
+TRACKER_JQ = ('.[] | select(.pull_request | not) | {number, title, state, state_reason, url: .html_url, '
+              'labels: [.labels[].name], thumbs: .reactions["+1"], comments, closed_at, '
+              'body: ((.body // "") | .[0:1500])}')
+
+
+def cmd_tracker(args):
+    sub = args.action
+    if sub == "fetch":
+        return tracker_fetch(args)
+    if sub == "match":
+        return tracker_match(args)
+    if sub == "search":
+        return tracker_search(args)
+    if sub == "show":
+        return tracker_show(args)
+    if sub in ("link", "unlink"):
+        return tracker_link(args, sub == "unlink")
+    t = load_tracker(args.dir)
+    if not t:
+        print("tracker: not read; run `findings.py tracker fetch`")
+        return
+    print(f"tracker: {t.get('source')} fetched {t.get('fetched')}: {len(t['issues'])} issues "
+          f"({sum(i.get('state') == 'open' for i in t['issues'])} open)")
+    if os.path.exists(paths(args.dir)["findings"]):
+        led = load(args.dir)
+        for rel in RELATIONS:
+            hit = [f for f in led["findings"] if any(r["relation"] == rel for r in f.get("tracker_refs") or [])]
+            if hit:
+                print(f"  {rel}: {len(hit)}  {', '.join(f['id'] for f in hit)}")
+
+
+def tracker_fetch(args):
+    p = paths(args.dir)
+    if args.from_file:
+        try:
+            with open(args.from_file, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except (OSError, json.JSONDecodeError) as e:
+            die(f"cannot read {args.from_file}: {e}", 2)
+        data = data.get("issues", data) if isinstance(data, dict) else data
+        if not isinstance(data, list) or not all(isinstance(i, dict) and i.get("number") is not None
+                                                 and isinstance(i.get("title"), str) for i in data):
+            die("--from needs a JSON list of issues, each with number and title "
+                "(optional: body, state, state_reason, url, labels, thumbs, comments)", 2)
+        issues, source = data, os.path.basename(args.from_file)
+    else:
+        repo = args.repo
+        if not repo:
+            r = run_gh(args.dir, ["repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"])
+            if r.returncode != 0:
+                die("gh can't see the repository (run `gh auth status`, or pass --repo OWNER/NAME): "
+                    + r.stderr.strip(), 1)
+            repo = (r.stdout.split() or [""])[0]
+        # `gh api` with REST pagination works on old gh releases; pull requests are dropped by the jq filter
+        r = run_gh(args.dir, ["api", f"repos/{repo}/issues?state=all&per_page=100", "--paginate",
+                              "--jq", TRACKER_JQ])
+        if r.returncode != 0:
+            die(f"gh failed reading the issues of {repo}: {r.stderr.strip()}", 1)
+        issues = [json.loads(l) for l in r.stdout.splitlines() if l.strip()]
+        source = repo
+    for i in issues:
+        i["number"] = norm_number(i["number"])
+        i.setdefault("state", "open")
+        i["state"] = str(i["state"]).lower()
+        if i.get("state_reason"):
+            i["state_reason"] = str(i["state_reason"]).lower()
+    os.makedirs(p["base"], exist_ok=True)
+    with open(p["tracker"], "w", encoding="utf-8") as fh:
+        json.dump({"source": source, "fetched": today(), "issues": issues}, fh, indent=1, ensure_ascii=False)
+        fh.write("\n")
+    n_open = sum(i["state"] == "open" for i in issues)
+    print(f"read {len(issues)} issues from {source} ({n_open} open) into {p['tracker']}")
+
+
+def _tokens(text):
+    counts = {}
+    for w in re.findall(r"[a-z][a-z0-9_]+", text.lower()):
+        if w not in STOP and len(w) > 2:
+            counts[w] = counts.get(w, 0) + 1
+    return counts
+
+
+def _weigh(counts, idf):
+    v = {w: (1 + math.log(c)) * idf.get(w, 0) for w, c in counts.items()}
+    norm = math.sqrt(sum(x * x for x in v.values())) or 1
+    return {w: x / norm for w, x in v.items()}
+
+
+def _issue_text(i):
+    # the title says what is asked; the body adds the words a user would use
+    return " ".join([i["title"]] * 3 + [i.get("body") or ""])
+
+
+def _finding_text(f):
+    return " ".join([f["title"]] * 2 + [f["key"].split(":")[2].replace("-", " "), f["current"], f["expected"]])
+
+
+def tracker_match(args):
+    t = load_tracker(args.dir)
+    if not t:
+        die("no tracker read yet; run `findings.py tracker fetch` first", 1)
+    led = load(args.dir)
+    rows = ([by_id(led)[i] for i in resolve_ids(led, args.ids)] if args.ids
+            else sorted([f for f in led["findings"] if f["status"] in LIVE], key=lambda f: f["id"]))
+    issues = t["issues"]
+    docs = [_tokens(_finding_text(f)) for f in rows] + [_tokens(_issue_text(i)) for i in issues]
+    n = len(docs)
+    df = {}
+    for c in docs:
+        for w in c:
+            df[w] = df.get(w, 0) + 1
+    idf = {w: math.log((1 + n) / (1 + k)) + 1 for w, k in df.items()}
+    fv = [_weigh(c, idf) for c in docs[:len(rows)]]
+    iv = [_weigh(c, idf) for c in docs[len(rows):]]
+    shown = 0
+    for f, a in zip(rows, fv):
+        linked = {r["number"] for r in f.get("tracker_refs") or []}
+        scored = []
+        for i, b in zip(issues, iv):
+            if i["number"] in linked:
+                continue
+            x, y = (a, b) if len(a) < len(b) else (b, a)
+            sim = sum(v * y.get(w, 0) for w, v in x.items())
+            if sim >= args.threshold:
+                scored.append((sim, i))
+        scored.sort(key=lambda s: -s[0])
+        if not scored:
+            continue
+        shown += 1
+        print(f"{f['id']}  {f['title']}" + (f"  (linked: {', '.join(ref_label(r) for r in f['tracker_refs'])})"
+                                            if f.get("tracker_refs") else ""))
+        for sim, i in scored[:args.top]:
+            state = i.get("state", "?") + (f", {i['state_reason']}" if i.get("state_reason") else "")
+            extra = (f", {i['thumbs']} +1" if i.get("thumbs") else "") + (f", {i['comments']} comments" if i.get("comments") else "")
+            print(f"    {sim:.2f}  {ref_label(i)}  {i['title']}  ({state}{extra})")
+    if not shown:
+        print("no likely matches")
+        return
+    print(f"\n{shown} finding(s) with candidates. A candidate is a lead, not a verdict: read the issue and its "
+          "comments (`tracker show N`), then `tracker link ID N --as RELATION`.")
+
+
+def tracker_search(args):
+    """Issues whose title or body matches a regular expression, most-wanted first. With no pattern:
+    the most-wanted open issues, to check against the findings the other way round."""
+    t = load_tracker(args.dir)
+    if not t:
+        die("no tracker read yet; run `findings.py tracker fetch` first", 1)
+    pattern = " ".join(args.ids)
+    try:
+        rx = re.compile(pattern, re.I) if pattern else None
+    except re.error as e:
+        die(f"bad pattern: {e}", 2)
+    hits = [i for i in t["issues"] if (not args.open or i.get("state") == "open")
+            and (rx is None or rx.search(i["title"] + "\n" + (i.get("body") or "")))]
+    if rx is None:
+        hits = [i for i in hits if i.get("state") == "open"]
+    hits.sort(key=lambda i: (-(i.get("thumbs") or 0), -(i.get("comments") or 0)))
+    linked = {}
+    if os.path.exists(paths(args.dir)["findings"]):
+        for f in load(args.dir)["findings"]:
+            for r in f.get("tracker_refs") or []:
+                linked.setdefault(r["number"], []).append(f["id"])
+    for i in hits[:args.limit]:
+        state = i.get("state", "?") + (f", {i['state_reason']}" if i.get("state_reason") else "")
+        extra = (f", {i['thumbs']} +1" if i.get("thumbs") else "") + (f", {i['comments']} comments" if i.get("comments") else "")
+        print(f"{ref_label(i):>6}  {i['title']}  ({state}{extra})"
+              + (f"  [linked: {', '.join(linked[i['number']])}]" if i["number"] in linked else ""))
+    print(f"{len(hits)} match(es)" + (f", first {args.limit} shown" if len(hits) > args.limit else ""))
+
+
+def tracker_show(args):
+    """One issue with its comments, through `gh api` (`gh issue view` fails on some gh releases)."""
+    t = load_tracker(args.dir) or {}
+    num = norm_number(args.number)
+    repo = args.repo or t.get("source")
+    issue = next((i for i in t.get("issues", []) if i["number"] == num), None)
+    if not isinstance(num, int) or not repo or "/" not in repo:
+        if issue:  # an imported tracker: show what was imported
+            print(json.dumps(issue, indent=1, ensure_ascii=False))
+            return
+        die(f"{num} isn't a GitHub issue in tracker.json; pass --repo OWNER/NAME", 1)
+    r = run_gh(args.dir, ["api", f"repos/{repo}/issues/{num}", "--jq",
+                          '"#\\(.number) \\(.title) (\\(.state)\\(if .state_reason then ", " + .state_reason else "" end), '
+                          '\\(.reactions["+1"]) +1) by \\(.user.login) [\\(.author_association)]\\n\\(.html_url)\\n\\n\\(.body // "")"'])
+    if r.returncode != 0:
+        die(f"gh failed reading {repo}#{num}: {r.stderr.strip()}", 1)
+    print(r.stdout.rstrip())
+    r = run_gh(args.dir, ["api", f"repos/{repo}/issues/{num}/comments?per_page=100", "--paginate", "--jq",
+                          '.[] | "\\n--- \\(.user.login) [\\(.author_association)] \\(.created_at[0:10])\\n\\(.body)"'])
+    if r.returncode != 0:
+        die(f"gh failed reading the comments of {repo}#{num}: {r.stderr.strip()}", 1)
+    print(r.stdout.rstrip() or "\n(no comments)")
+
+
+def tracker_link(args, unlink):
+    led = load(args.dir)
+    fid = resolve_ids(led, [args.id])[0]
+    f = by_id(led)[fid]
+    num = norm_number(args.number)
+    refs = [r for r in f.get("tracker_refs") or [] if r["number"] != num]
+    old_path = issue_path(args.dir, f)
+    if unlink:
+        if len(refs) == len(f.get("tracker_refs") or []):
+            die(f"{fid} isn't linked to {num}", 1)
+        event = f"tracker unlinked: {num}"
+    else:
+        if args.relation not in RELATIONS:
+            die(f"--as must be one of {list(RELATIONS)}", 1)
+        t = load_tracker(args.dir) or {"issues": [], "source": None}
+        issue = next((i for i in t["issues"] if i["number"] == num), None)
+        if issue is None and not args.title:
+            die(f"{num} isn't in tracker.json; run `tracker fetch` again, or pass --title (and --url)", 1)
+        ref = {"number": num, "relation": args.relation, "source": t.get("source")}
+        for k in ("title", "url", "state", "state_reason", "thumbs"):
+            if issue and issue.get(k) is not None:
+                ref[k] = issue[k]
+        if args.title:
+            ref["title"] = args.title
+        if args.url:
+            ref["url"] = args.url
+        if args.note:
+            ref["note"] = args.note.strip()
+        refs.append(ref)
+        event = f"tracker {args.relation}: {ref_label(ref)}"
+    if refs:
+        f["tracker_refs"] = refs
+    else:
+        f.pop("tracker_refs", None)
+    f["history"].append({"audit": len(led["audits"]), "date": today(), "event": event})
+    refresh_issue(args.dir, f, old_path)
+    save(args.dir, led)
+    render_report(args.dir, led)
+    print(f"{fid} {event}")
+
+
 # ---------------------------------------------------------------- plan
 
 WAVES = [
@@ -719,8 +1174,8 @@ def plan_sort_key(f):
             f["tracker"] != "Bug", f["feature"].lower(), EFFORTS.index(f["effort"]), f["id"])
 
 
-def suggest_plan(led, feature=None, include_low=False, limit=None):
-    rows = [f for f in led["findings"] if f["status"] in OPEN]
+def suggest_plan(led, feature=None, include_low=False, limit=None, approved_only=False):
+    rows = [f for f in led["findings"] if f["status"] in (("approved",) if approved_only else OPEN)]
     if feature:
         fl = feature.lower()
         rows = [f for f in rows if fl in (f["feature"].lower(), f["key"].split(":")[0])]
@@ -728,7 +1183,7 @@ def suggest_plan(led, feature=None, include_low=False, limit=None):
     for key, name, rule in WAVES:
         items = sorted([f for f in rows if wave_of(f) == key], key=plan_sort_key)
         waves.append({"key": key, "name": name, "rule": rule, "items": items,
-                      "deferred": key == "low" and not include_low})
+                      "deferred": key == "low" and not (include_low or approved_only)})
     if limit:
         left = limit
         for w in waves:
@@ -844,7 +1299,7 @@ def cmd_plan(args):
         nxt = plan_next(led)
         print(f"next: {nxt['id']} · {nxt['title']}" if nxt else "plan complete")
         return
-    waves = suggest_plan(led, args.feature, args.include_low, args.limit)
+    waves = suggest_plan(led, args.feature, args.include_low, args.limit, args.approved_only)
     n = 0
     total = []
     for w in waves:
@@ -1018,6 +1473,16 @@ def cmd_github(args):
     for f in already:
         print(f"already filed: {f['id']}  {f['github']['url']}")
     rows = [idx[i] for i in ids if not idx[i].get("github")]
+    if not args.include_tracked:
+        # an issue that already asks for this (or declined it) gets a comment, not a duplicate
+        tracked = [f for f in rows if any(r["relation"] in ("requested", "partly-done", "done", "declined")
+                                          for r in f.get("tracker_refs") or [])]
+        for f in tracked:
+            refs = ", ".join(f"{r['relation']} {ref_label(r)}" for r in f["tracker_refs"]
+                             if r["relation"] in ("requested", "partly-done", "done", "declined"))
+            print(f"already in the tracker, not filed: {f['id']}  ({refs}); comment there instead, "
+                  "or pass --include-tracked")
+        rows = [f for f in rows if f not in tracked]
     if not rows:
         print("nothing to file")
         return
@@ -1156,6 +1621,9 @@ def issue_markdown(f):
     why = f"Root cause: {f.get('root_cause', 'unknown')} · Change: {', '.join(f.get('change_type') or [])}"
     for g, c in (f.get("categories") or {}).items():
         why += f" · {GROUPS[g]['label']}: {CATEGORY_NAMES[c]}"
+    d = f.get("decision")
+    if d:
+        why += f"\nDecision: {d['value']}" + (f" ({d['reason']})" if d.get("reason") else "") + f", {d['date']}"
     lines = [
         f"# {f['id']} · {f['title']}", "",
         f"Title: {f['title']}",
@@ -1173,13 +1641,30 @@ def issue_markdown(f):
     if w:
         lines += [f"Workaround today: {WORKAROUND_TOOLS[w['tool']]}: {w['description'].strip()}"
                   + (" **Load-bearing**: retiring it needs a migration plan." if w.get("load_bearing") else ""), ""]
+    refs = f.get("tracker_refs") or []
+    if refs:
+        lines += ["In the issue tracker:"]
+        for r in refs:
+            name = f"[{ref_label(r)}]({r['url']})" if r.get("url") else ref_label(r)
+            state = ", ".join(x for x in (r.get("state"), r.get("state_reason"),
+                                          f"{r['thumbs']} +1" if r.get("thumbs") else None) if x)
+            lines.append(f"- {RELATIONS[r['relation']]}: {name}" + (f" {r['title']}" if r.get("title") else "")
+                         + (f" ({state})" if state else "") + (f". {r['note']}" if r.get("note") else ""))
+        lines.append("")
     if f.get("instances"):
         lines += ["Instances (same root cause):"] + [f"- {x}" for x in f["instances"]] + [""]
     if f.get("interpretations"):
         lines += ["Other readings: " + f["interpretations"].strip(), ""]
     if f.get("verified") is False:
         lines += ["Unverified: absence could not be confirmed from the code; check before building.", ""]
-    lines += ["## Scope", f["scope"].strip(), "", "## What Done Looks Like"]
+    lines += ["## Scope", f["scope"].strip(), ""]
+    qs = f.get("questions") or []
+    if qs:
+        lines += ["## Product decisions"]
+        lines += [f"{n}. {q['q']} " + (f"**{q['a']}**" if q.get("a") else "**Open: ask before building.**")
+                  for n, q in enumerate(qs, 1)]
+        lines.append("")
+    lines += ["## What Done Looks Like"]
     lines += [f"- [{done_box}] {c}" for c in f["done"]]
     if f.get("dismiss_reason") and f["status"] == "dismissed":
         lines += ["", f"Dismissed: {f['dismiss_reason']}"]
@@ -1233,7 +1718,11 @@ def render_report(project, led):
     L.append(f"| **Total** | **{len(openf)}** | **{sum(f['status'] == 'draft' for f in openf)}** | "
              f"**{sum(f['status'] == 'approved' for f in openf)}** |")
     closed = {s: sum(f["status"] == s for f in led["findings"]) for s in CLOSED}
-    L += ["", "Closed: " + ", ".join(f"{v} {k}" for k, v in closed.items()) + ".", ""]
+    deferred = sorted([f for f in led["findings"] if f["status"] == "deferred"], key=sort_key)
+    undecided = sum(f["status"] == "draft" and not f.get("decision") for f in openf)
+    L += ["", (f"Deferred: {len(deferred)}. " if deferred else "")
+          + "Closed: " + ", ".join(f"{v} {k}" for k, v in closed.items()) + "."
+          + (f" Undecided drafts: {undecided} (`/loose-ends decide`)." if undecided else ""), ""]
 
     if last and last.get("summary") and len(led["audits"]) > 1:
         s = last["summary"]
@@ -1290,6 +1779,26 @@ def render_report(project, led):
                 L += [f"### {CATEGORY_NAMES[c]} ({len(rows)})", ""] + table(rows) + [""]
         L += [f"{g['what']}: `{g['file']}`.", ""]
 
+    tracked = [f for f in sorted(led["findings"], key=sort_key) if f.get("tracker_refs") and f["status"] in LIVE]
+    if tracked:
+        L += ["## In the issue tracker", "",
+              "Open findings that the project's issue tracker already discusses. A request is demand; "
+              "a decline is a decision already made.", "",
+              "| ID | Title | Status | Tracker |", "|---|---|---|---|"]
+        for f in tracked:
+            refs = ", ".join(f"{r['relation']} " + (f"[{ref_label(r)}]({r['url']})" if r.get("url") else ref_label(r))
+                             + (f" ({r['thumbs']} +1)" if r.get("thumbs") else "") for r in f["tracker_refs"])
+            L.append(f"| {f['id']} | {f['title'].replace('|', '/')} | {f['status']} | {refs} |")
+        L.append("")
+
+    if deferred:
+        L += ["## Deferred", "", "Decided \"later\": still real, re-checked by audits, revisited with "
+              "`/loose-ends decide --include-deferred`.", "", "| ID | Title | Severity | Reason |", "|---|---|---|---|"]
+        for f in deferred:
+            reason = (f.get("decision") or {}).get("reason", "")
+            L.append(f"| {f['id']} | {f['title'].replace('|', '/')} | {f['severity']} | {reason.replace('|', '/')} |")
+        L.append("")
+
     lens_counts = {}
     for f in openf:
         lens_counts[f["lens"]] = lens_counts.get(f["lens"], 0) + 1
@@ -1303,8 +1812,9 @@ def render_report(project, led):
     drafts = [f for f in openf if f["status"] == "draft"]
     if drafts:
         L += ["## Draft issues for review", "",
-              "Approve with `/loose-ends approve LE-001,LE-004` (or `all`, or `drafts:high`); "
-              "dismiss with `/loose-ends dismiss LE-002 \"reason\"`.", ""]
+              "Decide them in one interview with `/loose-ends decide`, or approve with "
+              "`/loose-ends approve LE-001,LE-004` (or `all`, or `drafts:high`) and dismiss with "
+              "`/loose-ends dismiss LE-002 \"reason\"`.", ""]
         for f in drafts:
             body = issue_markdown(f).replace(f"# {f['id']} ·", f"### {f['id']} ·", 1)
             body = re.sub(r"^## ", "#### ", body, flags=re.M)
@@ -1388,6 +1898,37 @@ def main(argv=None):
         s.add_argument("ids", nargs="+")
         s.add_argument("--note")
         s.set_defaults(fn=fn)
+    de = sub.add_parser("decide")
+    de.add_argument("ids", nargs="*", help="IDS then build|later|never; nothing with --queue")
+    de.add_argument("--reason", help="in the user's words; required for later and never")
+    de.add_argument("--queue", action="store_true", help="print the interview queue")
+    de.add_argument("--feature")
+    de.add_argument("--include-deferred", action="store_true", help="with --queue: revisit deferred findings")
+    de.set_defaults(fn=cmd_decide)
+    q = sub.add_parser("question")
+    q.add_argument("id")
+    q.add_argument("text")
+    q.add_argument("--answer")
+    q.set_defaults(fn=cmd_question)
+    an = sub.add_parser("answer")
+    an.add_argument("id")
+    an.add_argument("n", type=int)
+    an.add_argument("text")
+    an.set_defaults(fn=cmd_answer)
+    t = sub.add_parser("tracker")
+    t.add_argument("action", nargs="?", choices=["fetch", "match", "search", "show", "link", "unlink"])
+    t.add_argument("rest", nargs="*", help="match: IDS; search: PATTERN (a regular expression); link/unlink: ID NUMBER")
+    t.add_argument("--open", action="store_true", help="search: open issues only")
+    t.add_argument("--limit", type=int, default=25, help="search: issues shown (default 25)")
+    t.add_argument("--repo", help="fetch: OWNER/NAME (default: the repository gh sees from the project)")
+    t.add_argument("--from", dest="from_file", help="fetch: a JSON list of issues from another tracker")
+    t.add_argument("--threshold", type=float, default=0.2, help="match: text similarity 0-1 (default 0.2)")
+    t.add_argument("--top", type=int, default=3, help="match: candidates per finding (default 3)")
+    t.add_argument("--as", dest="relation", help="link: " + "|".join(RELATIONS))
+    t.add_argument("--note", help="link: what the issue or its maintainer says, briefly")
+    t.add_argument("--title", help="link: the issue title, for an issue not in tracker.json")
+    t.add_argument("--url", help="link: the issue URL, for an issue not in tracker.json")
+    t.set_defaults(fn=cmd_tracker)
     e = sub.add_parser("edit")
     e.add_argument("id")
     e.add_argument("field", choices=["severity", "effort", "tracker", "verified", "risk"] + EDIT_TEXT)
@@ -1397,6 +1938,8 @@ def main(argv=None):
     pl.add_argument("--suggest", action="store_true", help="suggest an order even if a plan exists")
     pl.add_argument("--feature")
     pl.add_argument("--include-low", action="store_true")
+    pl.add_argument("--approved-only", action="store_true",
+                    help="suggest from approved findings only (after `decide`: what the user chose to build)")
     pl.add_argument("--limit", type=int)
     pl.add_argument("--set", nargs="+", metavar="IDS", help="accept a plan in this order")
     pl.add_argument("--approve", action="store_true", help="with --set: approve the drafts in it")
@@ -1413,6 +1956,8 @@ def main(argv=None):
                    help="allow filing on a repository where you lack triage access (someone else's project)")
     g.add_argument("--close", action="store_true",
                    help="close the GitHub issues of done, resolved or dismissed findings")
+    g.add_argument("--include-tracked", action="store_true",
+                   help="also file findings already requested, done or declined in the issue tracker")
     g.add_argument("--dry-run", action="store_true", help="print what would happen; change nothing")
     g.set_defaults(fn=cmd_github)
     sh = sub.add_parser("show")
@@ -1421,8 +1966,28 @@ def main(argv=None):
     rp = sub.add_parser("report")
     rp.add_argument("--out", help="also copy REPORT.md to this file or folder")
     rp.set_defaults(fn=cmd_report)
-    args = ap.parse_args(argv)
+    # `tracker search --limit 10 PATTERN`: argparse won't take a positional after an option there, so
+    # leftovers of the tracker command are its positionals
+    args, extra = ap.parse_known_args(argv)
+    if extra:
+        if args.cmd != "tracker" or any(x.startswith("-") for x in extra):
+            ap.error("unrecognized arguments: " + " ".join(extra))
+        args.rest = list(args.rest) + extra
     args.dir = os.path.abspath(args.dir)
+    if args.cmd == "tracker":
+        rest = args.rest
+        if args.action == "show":
+            if len(rest) != 1:
+                ap.error("tracker show takes NUMBER")
+            args.number = rest[0]
+        elif args.action in ("link", "unlink"):
+            if len(rest) != 2:
+                ap.error(f"tracker {args.action} takes ID NUMBER")
+            args.id, args.number = rest
+        else:
+            if rest and args.action not in ("match", "search"):
+                ap.error("unexpected arguments: " + " ".join(rest))
+            args.ids = rest
     rename_old_file(args.dir)
     AREA_NAMES.update(read_area_names(args.dir))
     args.fn(args)

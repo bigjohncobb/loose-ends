@@ -25,6 +25,10 @@ Evidence:
 
 Workaround today: Custom scripts and scheduled jobs: Run a community script such as linkding-cleanup or linkding-healthcheck against the API: it requests each bookmark URL, tags or archives the dead ones and repairs broken titles; others restore clobbered titles by hand from an export (likely).
 
+In the issue tracker:
+- Requested: [#68](https://github.com/sissbruecker/linkding/issues/68) Add Url Health Function (open, 40 +1). Owner: 'Not ATM, but it's a reasonable idea'; #324, #674, #1242, #1313 closed as dupes; community linkding-healthcheck
+- Related: [#1219](https://github.com/sissbruecker/linkding/issues/1219) [Feature] Add 'dead link' attribute (open, 6 +1). Proposes an is_dead flag that points the title to the Internet Archive snapshot
+
 Instances (same root cause):
 - Refresh overwrites title/description with error-page metadata (services/tasks.py:236)
 - No per-bookmark record or filter of links that fail to load (models.py:53 has no status field)

@@ -478,6 +478,16 @@ if args[:2] == ["repo", "view"]:
     print(repo + " " + ("READ" if repo.startswith("upstream/") else "ADMIN"))
 elif args[0] == "api" and args[1].endswith("/labels"):
     print("bug\nenhancement\nloose-ends")
+elif args[0] == "api" and args[1] == "repos/acme/app/issues/9":
+    print("#9 Team invites (closed, not_planned, 0 +1) by owner [OWNER]\nhttps://github.com/acme/app/issues/9\n\nInvite teammates")
+elif args[0] == "api" and args[1].startswith("repos/acme/app/issues/9/comments"):
+    print("\n--- owner [OWNER] 2026-01-01\nNo plans to add teams.")
+elif args[0] == "api" and "/issues?" in args[1]:
+    # already shaped, as the --jq filter would print it; pull requests already dropped
+    print(json.dumps({"number": 7, "title": "Bulk archive invoices please", "state": "open", "thumbs": 12,
+                      "url": "https://github.com/acme/app/issues/7", "body": "Archiving invoices one by one is slow"}))
+    print(json.dumps({"number": 9, "title": "Team invites", "state": "closed", "state_reason": "not_planned",
+                      "url": "https://github.com/acme/app/issues/9", "body": "Invite teammates by email"}))
 elif args[:2] == ["issue", "create"]:
     n = sum(1 for l in open(log) if '"create"' in l)
     if os.environ.get("FAKE_GH_FAIL_AT") == str(n):
@@ -616,6 +626,168 @@ class GithubTest(unittest.TestCase):
         self.assertEqual(self.calls(["issue", "create"]), [])
         self.gh_cli("LE-001", "--repo", "upstream/project", "--not-mine")
         self.assertEqual(self.stored()["findings"][0]["github"]["repo"], "upstream/project")
+
+
+class DecideTest(unittest.TestCase):
+    run_cli, merge, stored, _report = FindingsTest.run_cli, FindingsTest.merge, FindingsTest.stored, FindingsTest._report
+    setUp, tearDown = FindingsTest.setUp, FindingsTest.tearDown
+
+    def test_queue_sorts_findings_into_questions_and_batches(self):
+        self.merge([finding("a:bulk:one", "high", root_cause="intentional-scope"),
+                    finding("a:bulk:two", "medium", interpretations="maybe deliberate"),
+                    finding("a:undo:three", "low", risk="data-loss"),
+                    finding("b:api:four", "low"),
+                    finding("b:api:five", "medium", "xhigh")])
+        out = self.run_cli("decide", "--queue").stdout
+        need = out.split("NEED A QUESTION EACH:")[1].split("CLEAR-CUT")[0]
+        clear = out.split("CLEAR-CUT")[1]
+        self.assertIn("LE-001", need)   # intentional scope
+        self.assertIn("LE-003", need)   # low, but data-loss
+        self.assertIn("LE-005", need)   # xhigh
+        self.assertIn("LE-002", clear)  # interpretations alone isn't a question
+        self.assertIn("several readings", clear)
+        self.assertIn("LE-004", clear)  # low goes in a batch
+        self.assertIn("TO DECIDE: 5", out)
+
+    def test_decisions_set_status_and_render(self):
+        self.merge([finding("a:bulk:one", "high"), finding("a:bulk:two"), finding("a:bulk:three")])
+        self.run_cli("decide", "LE-1", "build", "--reason", "core workflow")
+        r = self.run_cli("decide", "LE-2", "later", ok=False)
+        self.assertIn("needs --reason", r.stderr)
+        self.run_cli("decide", "LE-2", "later", "--reason", "after the billing rewrite")
+        self.run_cli("decide", "LE-3", "never", "--reason", "single-user product")
+        st = {f["id"]: f for f in self.stored()["findings"]}
+        self.assertEqual(st["LE-001"]["status"], "approved")
+        self.assertEqual(st["LE-001"]["decision"]["value"], "build")
+        self.assertEqual(st["LE-002"]["status"], "deferred")
+        self.assertEqual(st["LE-003"]["status"], "dismissed")
+        self.assertEqual(st["LE-003"]["dismiss_reason"], "single-user product")
+        self.assertIn("Decision: build (core workflow)", self.run_cli("show", "LE-1").stdout)
+        report = self._report()
+        self.assertIn("## Deferred", report)
+        self.assertIn("after the billing rewrite", report)
+        self.assertIn("nothing to decide", self.run_cli("decide", "--queue").stdout)
+        self.assertIn("LE-002", self.run_cli("decide", "--queue", "--include-deferred").stdout)
+        # build on an approved finding records the decision; deferred can be approved later
+        self.run_cli("decide", "LE-1", "build", "--reason", "still yes")
+        self.run_cli("decide", "LE-2", "build")
+        self.assertEqual(self.stored()["findings"][1]["status"], "approved")
+        # plan --suggest never includes deferred findings
+        self.run_cli("decide", "LE-2", "later", "--reason", "again")
+        self.assertNotIn("LE-002", self.run_cli("plan", "--suggest").stdout)
+        self.run_cli("reopen", "LE-2")
+        self.assertNotIn("decision", self.stored()["findings"][1])
+
+    def test_deferred_is_re_checked_by_audits(self):
+        self.merge([finding("a:bulk:one"), finding("a:bulk:two")])
+        self.run_cli("decide", "LE-1", "later", "--reason", "next quarter")
+        r = self.merge([finding("a:bulk:one", "high")])
+        self.assertEqual(self.stored()["findings"][0]["status"], "deferred")
+        self.assertEqual(self.stored()["findings"][0]["severity"], "high")  # fresher wording, like a draft
+        self.merge([finding("a:bulk:two")])
+        self.assertEqual(self.stored()["findings"][0]["not_refound_in"], 3)
+
+    def test_questions_and_answers(self):
+        self.merge([finding("a:undo:trash", "high")])
+        self.run_cli("question", "LE-1", "How long are deleted records kept?")
+        self.run_cli("question", "LE-1", "Who can empty the trash?", "--answer", "Admins only")
+        issue = self.run_cli("show", "LE-1").stdout
+        self.assertIn("## Product decisions", issue)
+        self.assertIn("1. How long are deleted records kept? **Open: ask before building.**", issue)
+        self.assertIn("2. Who can empty the trash? **Admins only**", issue)
+        self.assertIn("open product questions", self.run_cli("decide", "--queue").stdout)
+        self.run_cli("answer", "LE-1", "1", "30 days")
+        self.assertIn("**30 days**", self.run_cli("show", "LE-1").stdout)
+        self.assertNotEqual(self.run_cli("answer", "LE-1", "3", "x", ok=False).returncode, 0)
+
+    def test_plan_approved_only_includes_chosen_low(self):
+        self.merge([finding("a:bulk:one", "medium", "low"), finding("a:bulk:two", "low", "low")])
+        self.run_cli("decide", "LE-2", "build", "--reason", "cheap")
+        out = self.run_cli("plan", "--suggest", "--approved-only").stdout
+        self.assertIn("LE-002", out)
+        self.assertNotIn("LE-001", out)
+
+    def test_regression_keeps_answers_and_links(self):
+        self.merge([finding("a:bulk:one")])
+        self.run_cli("question", "LE-1", "Scope?", "--answer", "Admins")
+        self.run_cli("approve", "LE-1")
+        self.run_cli("done", "LE-1")
+        self.merge([finding("a:bulk:one")])
+        f = self.stored()["findings"][0]
+        self.assertEqual(f["status"], "draft")
+        self.assertEqual(f["questions"][0]["a"], "Admins")
+
+
+class TrackerTest(unittest.TestCase):
+    run_cli, merge, stored, _report = FindingsTest.run_cli, FindingsTest.merge, FindingsTest.stored, FindingsTest._report
+    tearDown = FindingsTest.tearDown
+    gh_cli, calls = GithubTest.gh_cli, GithubTest.calls
+
+    def setUp(self):
+        GithubTest.setUp(self)  # fake gh; LE-001 archive (approved), LE-002 restore (approved), LE-003 invite
+
+    def tracker(self, *args, ok=True):
+        r = subprocess.run([sys.executable, SCRIPT, "--dir", self.dir, "tracker", *args],
+                           capture_output=True, text=True, env={**os.environ, **self.env})
+        if ok:
+            self.assertEqual(r.returncode, 0, r.stderr)
+        return r
+
+    def test_fetch_match_search_link(self):
+        r = self.tracker("fetch")
+        self.assertIn("read 2 issues from acme/app (1 open)", r.stdout)
+        a = self.calls(["api", "repos/acme/app/issues?state=all&per_page=100"])[0]["args"]
+        self.assertIn("--paginate", a)
+        out = self.tracker("match").stdout
+        self.assertIn("LE-001", out)
+        self.assertIn("#7  Bulk archive invoices please  (open, 12 +1)", out)
+        self.assertIn("#9", self.tracker("search", "invite|teammate").stdout)
+        self.assertIn("#7", self.tracker("search").stdout)          # no pattern: top open requests
+        self.assertNotIn("#9", self.tracker("search").stdout)
+        self.tracker("link", "LE-1", "7", "--as", "requested")
+        self.tracker("link", "LE-3", "#9", "--as", "declined", "--note", "single-user by design")
+        f = self.stored()["findings"]
+        self.assertEqual(f[0]["tracker_refs"][0]["thumbs"], 12)
+        issue = self.run_cli("show", "LE-1").stdout
+        self.assertIn("- Requested: [#7](https://github.com/acme/app/issues/7) Bulk archive invoices please (open, 12 +1)", issue)
+        self.assertIn("## In the issue tracker", self._report())
+        q = self.run_cli("decide", "--queue").stdout
+        self.assertIn("PRE-ANSWERED BY THE TRACKER", q)
+        self.assertIn("declined in #9: single-user by design", q)
+        self.assertNotIn("#7  Bulk archive", self.tracker("match", "LE-1").stdout)  # linked: not suggested again
+        self.assertIn("[linked: LE-001]", self.tracker("search", "archive").stdout)
+        self.assertNotEqual(self.tracker("link", "LE-1", "55", "--as", "requested", ok=False).returncode, 0)
+        self.tracker("link", "LE-1", "PROJ-5", "--as", "related", "--title", "Jira ticket")
+        self.tracker("unlink", "LE-1", "PROJ-5")
+        self.assertEqual(len(self.stored()["findings"][0]["tracker_refs"]), 1)
+        self.assertIn("requested: 1  LE-001", self.tracker().stdout)
+
+    def test_show_reads_issue_and_comments_through_the_api(self):
+        self.tracker("fetch")
+        out = self.tracker("show", "9").stdout
+        self.assertIn("[OWNER]", out)
+        self.assertIn("No plans to add teams.", out)
+        self.assertEqual(self.calls(["issue", "view"]), [])
+
+    def test_github_skips_findings_already_requested(self):
+        self.tracker("fetch")
+        self.tracker("link", "LE-1", "7", "--as", "requested")
+        r = self.gh_cli("approved")
+        self.assertIn("already in the tracker, not filed: LE-001", r.stdout)
+        self.assertEqual(len(self.calls(["issue", "create"])), 1)
+        self.gh_cli("LE-001", "--include-tracked")
+        self.assertEqual(len(self.calls(["issue", "create"])), 2)
+
+    def test_fetch_from_file(self):
+        p = os.path.join(self.dir, "jira.json")
+        with open(p, "w") as fh:
+            json.dump([{"number": "APP-12", "title": "Archive many invoices", "state": "Open"}], fh)
+        self.assertIn("read 1 issues from jira.json", self.tracker("fetch", "--from", p).stdout)
+        self.tracker("link", "LE-1", "APP-12", "--as", "requested")
+        self.assertIn("- Requested: APP-12 Archive many invoices (open)", self.run_cli("show", "LE-1").stdout)
+        with open(p, "w") as fh:
+            json.dump([{"title": "no number"}], fh)
+        self.assertEqual(self.tracker("fetch", "--from", p, ok=False).returncode, 2)
 
 
 if __name__ == "__main__":

@@ -24,6 +24,9 @@ Evidence:
 
 Workaround today: Admin panel, server shell or logs: Staff follow docs/admin.md to the Django admin 'Delete unused tags' action; regular users filter to unused tags and click Remove + confirm on each one, or ask the admin (support-ticket).
 
+In the issue tracker:
+- Requested: [#1528](https://github.com/sissbruecker/linkding/issues/1528) Automatically clean up unused tags (open, 1 +1). Wants unused tags cleaned up automatically; commenter found the unused filter hard to discover
+
 Other readings: On single-user instances the owner is usually staff and can use the admin action, which makes this Low there; Medium applies to multi-user instances where regular users can't reach the admin.
 
 ## Scope
